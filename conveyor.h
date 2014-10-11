@@ -1,6 +1,7 @@
 #ifndef CONVEYOR_H
 #define CONVEYOR_H
 
+#include <atomic>
 #include <boost/mpl/is_sequence.hpp>
 #include <boost/mpl/begin_end.hpp>
 #include <boost/mpl/next_prior.hpp>
@@ -52,7 +53,7 @@ public:
     template <size_t barrier>
     uint64_t get_barrier() const
     {
-        return barriers[barrier].index;
+        return barriers[barrier].index.load(std::memory_order_acquire);
     }
     uint64_t wrap_around(uint64_t index) const
     {
@@ -61,7 +62,9 @@ public:
     template <size_t barrier>
     uint64_t move_barrier(uint64_t steps)
     {
-        return barriers[barrier].index += steps;
+        uint64_t new_value = barriers[barrier].index.load(std::memory_order_relaxed) + steps;
+        barriers[barrier].index.store(new_value, std::memory_order_release);
+        return new_value;
     }
     value_type& operator[](uint64_t index)
     {
@@ -88,7 +91,7 @@ private:
 
     union barrier
     {
-        uint64_t index;
+        std::atomic<uint64_t> index;
         char padding[64];
     };
 
