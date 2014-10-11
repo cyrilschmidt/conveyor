@@ -199,7 +199,7 @@ public:
 // Expected argument:
 // size_t handler(conveyor_iterator begin, conveyor_iterator end);
     template<class handler>
-    void process(const handler& h)
+    void take(const handler& h)
     {
         uint64_t begin, end;
 

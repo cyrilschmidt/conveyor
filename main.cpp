@@ -44,7 +44,7 @@ std::vector<typename iterator::value_type> test_conv(iterator begin, iterator en
 
     for(; current != end; ++current) {
         prod.push(writer);
-        cons.process(reader);
+        cons.take(reader);
     }
     return result;
 }
