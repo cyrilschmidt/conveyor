@@ -1,7 +1,7 @@
 #include <iostream>
 #include <iterator>
 #include <algorithm>
-//#include <thread>
+#include <thread>
 #include <vector>
 #include <boost/mpl/vector_c.hpp>
 #include <autocheck/check.hpp>
@@ -31,6 +31,7 @@ std::vector<typename iterator::value_type> test_conv(iterator begin, iterator en
 
     std::vector<typename iterator::value_type> result;
     iterator current(begin);
+    size_t count = end - begin;
 
     auto writer = [&] (typename conveyor_type::iterator begin, typename conveyor_type::iterator end) {
             *begin = *current;
@@ -42,10 +43,16 @@ std::vector<typename iterator::value_type> test_conv(iterator begin, iterator en
             return 1;
         };
 
-    for(; current != end; ++current) {
+    std::thread producing_thread([&]() { for(; current != end; ++current) {
         prod.push(writer);
+        }
+    });
+
+    while(result.size() < count)
         cons.take(reader);
-    }
+
+    producing_thread.join();
+
     return result;
 }
 
