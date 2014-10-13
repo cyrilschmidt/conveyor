@@ -22,9 +22,9 @@ size_t reader(conveyor_iterator begin, conveyor_iterator end) {
     return 1;
 }
 
-template<typename iterator, size_t length>
-std::vector<typename iterator::value_type> test_conv(iterator begin, iterator end) {
-    typedef conveyor<typename iterator::value_type, length, 2> conveyor_type;
+template<typename iterator, typename func, size_t conv_len>
+std::vector<typename iterator::value_type> test_conv(iterator begin, iterator end, func f1) {
+    typedef conveyor<typename iterator::value_type, conv_len, 2> conveyor_type;
     conveyor_type conv;
     producer<conveyor_type, 0, boost::mpl::vector_c<size_t,1> > prod(conv);
     consumer<conveyor_type, 1, boost::mpl::vector_c<size_t,0> > cons(conv);
@@ -39,7 +39,7 @@ std::vector<typename iterator::value_type> test_conv(iterator begin, iterator en
         };
 
     auto reader = [&] (typename conveyor_type::iterator begin, typename conveyor_type::iterator end) {
-            result.push_back(*begin);
+            result.push_back(f1(*begin));
             return 1;
         };
 
@@ -56,10 +56,12 @@ std::vector<typename iterator::value_type> test_conv(iterator begin, iterator en
     return result;
 }
 
-template <typename Container>
-bool prop_test_conv_10(Container& xs) {
-  auto ys = test_conv<typename Container::iterator,10>(xs.begin(), xs.end());
-  return xs.size() == ys.size() && std::equal(xs.begin(), xs.end(), ys.begin());
+template <typename container, typename func, size_t conv_len>
+bool prop_test_conv(container& xs, func f) {
+  auto ys = test_conv<typename container::iterator,func,conv_len>(xs.begin(), xs.end(), f);
+  container zs(xs);
+  std::transform(xs.begin(), xs.end(), zs.begin(), f);
+  return ys.size() == zs.size() && std::equal(ys.begin(), ys.end(), zs.begin());
 }
 
 namespace autocheck {
@@ -73,5 +75,10 @@ namespace autocheck {
 
 int main() {
     std::cout << "Hello from autocheck-test.\n";
-    autocheck::check<std::vector<int>>(prop_test_conv_10<std::vector<int>>);
+    autocheck::check<std::vector<int>>([](std::vector<int>& input) {
+            return prop_test_conv<std::vector<int>, int(*)(int), 3>(input, [](int i) { return i;});
+        });
+    autocheck::check<std::vector<int>>([](std::vector<int>& input) {
+            return prop_test_conv<std::vector<int>, int(*)(int), 7>(input, [](int i) { return i%31;});
+        });
 }
