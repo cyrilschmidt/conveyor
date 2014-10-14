@@ -32,6 +32,7 @@ std::vector<typename iterator::value_type> test_conv(iterator begin, iterator en
     std::vector<typename iterator::value_type> result;
     iterator current(begin);
     size_t count = end - begin;
+    std::cout << count << ", ";
 
     auto writer = [&] (typename conveyor_type::iterator begin, typename conveyor_type::iterator end) {
             *begin = *current;
@@ -75,10 +76,18 @@ namespace autocheck {
 
 int main() {
     std::cout << "Hello from autocheck-test.\n";
+    auto start = std::chrono::system_clock::now();
     autocheck::check<std::vector<int>>([](std::vector<int>& input) {
             return prop_test_conv<std::vector<int>, int(*)(int), 3>(input, [](int i) { return i;});
-        });
+        }, 300);
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now() - start);
+    std::cout << "Elapsed time: " << duration.count() << "ms.\n";
+    start = std::chrono::system_clock::now();
     autocheck::check<std::vector<int>>([](std::vector<int>& input) {
             return prop_test_conv<std::vector<int>, int(*)(int), 7>(input, [](int i) { return i%31;});
-        });
+        }, 300);
+    duration = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now() - start);
+    std::cout << "Elapsed time: " << duration.count() << "ms.\n";
 }
