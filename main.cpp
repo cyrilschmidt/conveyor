@@ -6,6 +6,7 @@
 #include <boost/mpl/vector_c.hpp>
 #include <autocheck/check.hpp>
 #include "conveyor.h"
+#include "conveyor2.h"
 
 int value = 10;
 
