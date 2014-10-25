@@ -8,7 +8,16 @@
 #include <boost/mpl/deref.hpp>
 #include <boost/mpl/assert.hpp>
 #include <boost/type_traits/is_same.hpp>
+#include <boost/mpl/vector_c.hpp>
+#include <boost/mpl/vector.hpp>
+#include <boost/mpl/copy.hpp>
+#include <boost/mpl/copy_if.hpp>
+#include <boost/mpl/joint_view.hpp>
+#include <boost/mpl/sort.hpp>
+#include <boost/mpl/unique.hpp>
+#include <boost/mpl/set.hpp>
 #include <cstring>
+#include <boost/type_traits/is_same.hpp>
 
 namespace conv {
 
@@ -195,18 +204,25 @@ private:
     belt& conv;
 };
 
-// This class only holds a handler and maybe a thread Id
+// This class only holds a handler
 template <typename handler>
 class worker
 {
 public:
-    worker(handler h) : h(h), thread_id(0), has_thread_id(false) {}
-    worker(handler h, size_t thread_id) : h(h), thread_id(thread_id), has_thread_id(true) {}
-    typedef boost::mpl::vector_c<size_t,0> barriers;
+    worker(handler h) : h(h) {}
 private:
     handler h;
-    size_t thread_id;
-    bool has_thread_id;
+};
+
+// This class holds a handler and a thread id
+template <typename handler, size_t tid>
+class worker_t
+{
+public:
+    worker_t(handler h) : h(h) {}
+    static const size_t thread_id = tid;
+private:
+    handler h;
 };
 
 // get_barriers
@@ -218,8 +234,77 @@ template <typename left, typename right>
 class seq
 {
 public:
+    seq(left first, right second) : first(first), second(second) {}
 private:
+    left first;
+    right second;
 };
+
+// Parallel execution of two workers
+template <typename top, typename bottom>
+class par
+{
+public:
+    par(top first, bottom second) : first(first), second(second) {}
+private:
+    top first;
+    bottom second;
+};
+
+// Gets the set of pre-set thread ids
+template <typename t>
+class get_thread_ids
+{ // this should never be instantiated
+};
+
+template <typename handler>
+class get_thread_ids<worker<handler> >
+{
+public:
+    typedef boost::mpl::vector<> ids;
+};
+
+template <typename handler, size_t id>
+class get_thread_ids<worker_t<handler, id> >
+{
+public:
+    typedef boost::mpl::vector_c<size_t, id> ids;
+};
+
+
+template <typename seq1, typename seq2>
+struct set_union
+{
+    typedef typename boost::mpl::sort<typename boost::mpl::copy<
+        boost::mpl::joint_view<seq1, seq2>
+      , boost::mpl::back_inserter< boost::mpl::vector<> >
+    >::type>::type sorted;
+
+    typedef typename boost::mpl::unique<sorted,
+        boost::is_same<boost::mpl::_1, boost::mpl::_2> >::type type;
+};
+
+
+
+template <typename left, typename right>
+class get_thread_ids<seq<left, right> >
+{
+public:
+    typedef typename set_union<typename get_thread_ids<left>::ids,
+                               typename get_thread_ids<right>::ids>::type ids;
+};
+
+template <typename top, typename bottom>
+class get_thread_ids<par<top, bottom> >
+{
+public:
+    typedef typename set_union<typename get_thread_ids<top>::ids,
+                               typename get_thread_ids<bottom>::ids>::type ids;
+};
+
+
+// Runs the combination of workers
+
 
 template <typename belt, size_t barrier, typename sequence>
 class consumer

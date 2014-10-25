@@ -4,6 +4,7 @@
 #include <thread>
 #include <vector>
 #include <boost/mpl/vector_c.hpp>
+#include <boost/mpl/for_each.hpp>
 #include <autocheck/check.hpp>
 #include "conveyor.h"
 #include "conveyor2.h"
@@ -74,9 +75,24 @@ namespace autocheck {
   }
 }
 
+struct value_printer
+{
+    template< typename U > void operator()(U x)
+    {
+        std::cout << x << '\n';
+    }
+};
 
 int main() {
     std::cout << "Hello from autocheck-test.\n";
+
+    boost::mpl::for_each<
+        typename conv::set_union<
+            boost::mpl::vector_c<int, 0, 7, 5, 3, 4>,
+            boost::mpl::vector_c<int, 1, 2, 3, 4, 5, 6>
+        >::type
+    > ( value_printer() );
+
     auto start = std::chrono::system_clock::now();
     autocheck::check<std::vector<int>>([](std::vector<int>& input) {
             return prop_test_conv<std::vector<int>, int(*)(int), 3>(input, [](int i) { return i;});
