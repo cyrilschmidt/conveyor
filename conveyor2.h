@@ -204,30 +204,55 @@ private:
     belt& conv;
 };
 
+// Holder for a particular thread id
+template <size_t id>
+struct thread_id
+{
+    static const size_t tid = id;
+};
+
+struct no_thread_id
+{};
+
+// Forward declaration
+template <typename handler, typename thread, size_t barrier, typename barriers, bool producer>
+class mapped_worker;
+
 // This class only holds a handler
-template <typename handler>
+template <typename handler, typename thread = no_thread_id>
 class worker
 {
 public:
     worker(handler h) : h(h) {}
+    handler get_handler() { return h; }
+    template <size_t barrier, typename barriers, bool producer> using mapped_type =
+    mapped_worker<handler, thread, barrier, barriers, producer>;
+    template <size_t barrier, typename barriers, bool producer>
+    mapped_type<barrier, barriers, producer> map();
 private:
     handler h;
 };
 
 // This class holds a handler and a thread id
-template <typename handler, size_t tid>
-class worker_t
+template <typename handler, typename thread, size_t barrier, typename barriers, bool producer>
+class mapped_worker
 {
 public:
-    worker_t(handler h) : h(h) {}
-    static const size_t thread_id = tid;
+    typedef thread tid;
+    static const size_t out_barrier = barrier;
+    typedef barriers in_barriers;
+    static const bool is_producer = producer;
+
+    mapped_worker(worker<handler, thread> w) : h(w.get_handler()) {}
+    handler get_handler() { return h; }
 private:
     handler h;
 };
 
-// get_barriers
-// remap_barriers(size_t first)
-// wait_barriers(vector_c barriers, bool wrap_around)
+template <typename handler, typename thread>
+template <size_t barrier, typename barriers, bool producer>
+worker<handler, thread>::mapped_type<barrier, barriers, producer> worker<handler, thread>::map()
+{ return mapped_type<barrier, barriers, producer>(*this); }
 
 // Sequential execution of two workers
 template <typename left, typename right>
@@ -251,6 +276,9 @@ private:
     bottom second;
 };
 
+
+
+
 // Gets the set of pre-set thread ids
 template <typename t>
 class get_thread_ids
@@ -258,14 +286,28 @@ class get_thread_ids
 };
 
 template <typename handler>
-class get_thread_ids<worker<handler> >
+class get_thread_ids<worker<handler, no_thread_id> >
+{
+public:
+    typedef boost::mpl::vector<> ids;
+};
+
+template <typename handler, size_t barrier, typename barriers, bool producer>
+class get_thread_ids<mapped_worker<handler, no_thread_id, barrier, barriers, producer> >
 {
 public:
     typedef boost::mpl::vector<> ids;
 };
 
 template <typename handler, size_t id>
-class get_thread_ids<worker_t<handler, id> >
+class get_thread_ids<worker<handler, thread_id<id> > >
+{
+public:
+    typedef boost::mpl::vector_c<size_t, id> ids;
+};
+
+template <typename handler, size_t id, size_t barrier, typename barriers, bool producer>
+class get_thread_ids<mapped_worker<handler, thread_id<id>, barrier, barriers, producer> >
 {
 public:
     typedef boost::mpl::vector_c<size_t, id> ids;
