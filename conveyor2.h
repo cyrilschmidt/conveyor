@@ -235,6 +235,7 @@ public:
     mapped_type<barrier, barriers, producer> map();
     static const size_t out_barrier = barrier;
     static const size_t next_barrier = barrier + 1;
+    typedef boost::mpl::vector_c<size_t, barrier> out_barriers;
 private:
     handler h;
 };
@@ -246,6 +247,8 @@ class mapped_worker
 public:
     typedef thread tid;
     static const size_t out_barrier = barrier;
+    static const size_t next_barrier = barrier + 1;
+    typedef boost::mpl::vector_c<size_t, barrier> out_barriers;
     typedef barriers in_barriers;
     static const bool is_producer = producer;
 
@@ -257,19 +260,31 @@ private:
 
 template <typename handler, typename thread, size_t barrier>
 template <size_t new_barrier, typename barriers, bool producer>
-worker<handler, thread, barrier>::mapped_type<new_barrier, barriers, producer> worker<handler, thread, barrier>::map()
+worker<handler, thread, barrier>::mapped_type<new_barrier+barrier, barriers, producer> worker<handler, thread, barrier>::map()
 { return mapped_type<new_barrier+barrier, barriers, producer>(*this); }
 
 // Sequential execution of two workers
 template <typename left, typename right>
 class seq
 {
-public:
-    seq(left first, right second) : first(first), second(second) {}
 private:
     left first;
-    right second;
+    typename right::template mapped_type<left::next_barrier, typename left::out_barriers, false> second;
+public:
+    seq(left f, right s) :
+        first(f),
+        second(s.template map<left::next_barrier, typename left::out_barriers, false>())
+        {}
 };
+
+struct my_handler {};
+
+void f() {
+  my_handler h1, h2;
+  worker<my_handler> w1(h1);
+  worker<my_handler> w2(h2);
+  seq<worker<my_handler>, worker<my_handler> > s(w1, w2);
+}
 
 // Parallel execution of two workers
 template <typename top, typename bottom>
