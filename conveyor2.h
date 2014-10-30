@@ -219,16 +219,22 @@ template <typename handler, typename thread, size_t barrier, typename barriers, 
 class mapped_worker;
 
 // This class only holds a handler
-template <typename handler, typename thread = no_thread_id>
+template <typename handler, typename thread = no_thread_id, size_t barrier = 0>
 class worker
 {
 public:
-    worker(handler h) : h(h) {}
+    worker(handler h) : h(h) {} // todo: check that barrier == 0
     handler get_handler() { return h; }
-    template <size_t barrier, typename barriers, bool producer> using mapped_type =
+    template <size_t new_barrier, typename barriers, bool producer> using mapped_type =
     mapped_worker<handler, thread, barrier, barriers, producer>;
-    template <size_t barrier, typename barriers, bool producer>
+    template <size_t new_barrier> using remapped_type =
+    worker<handler, thread, new_barrier>;
+    template <size_t new_barrier>
+    remapped_type<new_barrier> remap() { return worker<handler, thread, new_barrier+barrier>(*this); }
+    template <size_t new_barrier, typename barriers, bool producer>
     mapped_type<barrier, barriers, producer> map();
+    static const size_t out_barrier = barrier;
+    static const size_t next_barrier = barrier + 1;
 private:
     handler h;
 };
@@ -249,10 +255,10 @@ private:
     handler h;
 };
 
-template <typename handler, typename thread>
-template <size_t barrier, typename barriers, bool producer>
-worker<handler, thread>::mapped_type<barrier, barriers, producer> worker<handler, thread>::map()
-{ return mapped_type<barrier, barriers, producer>(*this); }
+template <typename handler, typename thread, size_t barrier>
+template <size_t new_barrier, typename barriers, bool producer>
+worker<handler, thread, barrier>::mapped_type<new_barrier, barriers, producer> worker<handler, thread, barrier>::map()
+{ return mapped_type<new_barrier+barrier, barriers, producer>(*this); }
 
 // Sequential execution of two workers
 template <typename left, typename right>
