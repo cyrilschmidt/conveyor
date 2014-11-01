@@ -223,8 +223,10 @@ template <typename handler, typename thread = no_thread_id, size_t barrier = 0>
 class worker
 {
 public:
+    typedef thread tid;
     worker(handler h) : h(h) {} // todo: check that barrier == 0
     handler get_handler() { return h; }
+
     template <size_t new_barrier, typename barriers, bool producer> using mapped_type =
     mapped_worker<handler, thread, barrier, barriers, producer>;
     template <size_t new_barrier> using remapped_type =
@@ -254,7 +256,12 @@ public:
 
     mapped_worker(worker<handler, thread> w) : h(w.get_handler()) {}
     handler get_handler() { return h; }
+//    template <size_t new_barrier> using remapped_type =
+//    mapped_worker<handler, thread, new_barrier>;
+//    template <size_t new_barrier>
+//    remapped_type<new_barrier> remap() { return worker<handler, thread, new_barrier+barrier>(*this); }
 private:
+    mapped_worker(handler h) : h(h) {}
     handler h;
 };
 

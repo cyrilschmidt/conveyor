@@ -8,6 +8,7 @@
 #include <autocheck/check.hpp>
 #include "conveyor.h"
 #include "conveyor2.h"
+#include "conveyor3.h"
 
 int value = 10;
 
