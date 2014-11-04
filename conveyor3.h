@@ -2,6 +2,8 @@
 #define CONVEYOR3_H
 
 #include <algorithm>
+#include <thread>
+#include <deque>
 
 namespace conv3 {
 
@@ -31,6 +33,9 @@ public:
     static const size_t out_barrier_count = 1;
     size_t next_barrier() const { return out_barrier + 1; }
     barriers<1> get_out_barriers() const { barriers<1> result; result.value[0] = out_barrier; return result; }
+    handler get_handler() { return h; }
+    const barriers<barrier_count>& get_in_barriers() const { return in_barriers; }
+    size_t get_out_barrier() const { return out_barrier; }
     template <size_t count> using mapped_type =
     worker<handler, thread, count>;
     template <size_t count, bool is_prod = false>
@@ -84,10 +89,6 @@ template <typename left, typename right>
 class seq
 {
 public:
-//    seq(left f, right s) :
-//        first(f),
-//        second(s.shift(f.next_barrier()).template map<left::out_barrier_count>(f.get_out_barriers()))
-//        {}
     template <size_t count> using mapped_type =
     seq<typename left::template mapped_type<count>, right>;
     template <size_t count>
@@ -134,6 +135,71 @@ size_t f() {
 
     return s3.get_out_barriers().value[0];
 }
+
+typedef size_t index_type;
+
+template <size_t count>
+struct barrier_values {
+    static const size_t size = count;
+    index_type value[count];
+};
+
+template <typename belt_type>
+class belt_iterator {
+public:
+    belt_iterator(belt_type belt, index_type index) : belt(belt), index(index) {}
+    typename belt_type::value_type operator * () { return belt[index]; }
+    belt_iterator<belt_type>& operator ++() { ++index; return *this; }
+private:
+    belt_type& belt;
+    index_type index;
+};
+
+template <typename barriers_type, typename barrier_values_type>
+index_type get_min_index(const barriers_type& barriers, const barrier_values_type& values) {
+    index_type result = values.value[barriers.value[0]];
+    for(size_t barrier: barriers.value)
+        if(values.value[barrier] < result)
+            result = values.value[barrier];
+    return result;
+}
+
+template <typename conveyor_type, size_t barrier_count>
+class thread_creator {
+public:
+
+    thread_creator(conveyor_type& conveyor,
+        barrier_values<barrier_count>& barriers) : conveyor(conveyor), barriers(barriers) {}
+    void start() {} // todo: start all threads
+    void join() {} // todo: join all threads
+
+    template <typename handler, size_t in_barrier_count, bool is_producer>
+    void operator() (const worker<handler, no_thread_id, in_barrier_count, is_producer>& w) {
+        auto h = w.get_handler();
+        auto thread_func = [=]() {
+            while(true) {
+                index_type upper = get_min_index(w.get_in_barriers(), barriers);
+                if(is_producer)
+                    upper = conveyor.wrap_around(upper);
+                index_type lower = barriers.value[w.get_out_barrier()]; // todo: make it atomic
+                if(lower < upper) {
+                    size_t result = h(belt_iterator<conveyor_type>(conveyor, lower),
+                        belt_iterator<conveyor_type>(conveyor, upper));
+                    if(result) {
+                        barriers.value[w.get_out_barrier()] += result;
+                    } else
+                        break; // if the handler returns 0, exit the thread
+                }
+            }
+        };
+        threads.push_back(std::thread(thread_func));
+    }
+private:
+    conveyor_type& conveyor;
+    barrier_values<barrier_count>& barriers;
+    std::deque<std::thread> threads;
+};
+
 
 }
 
