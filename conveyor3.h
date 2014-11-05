@@ -35,7 +35,7 @@ public:
     static const size_t out_barrier_count = 1;
     size_t next_barrier() const { return out_barrier + 1; }
     barriers<1> get_out_barriers() const { barriers<1> result; result.value[0] = out_barrier; return result; }
-    handler get_handler() { return h; }
+    handler get_handler() const { return h; }
     const barriers<barrier_count>& get_in_barriers() const { return in_barriers; }
     size_t get_out_barrier() const { return out_barrier; }
     template <size_t count, bool is_prod = false> using mapped_type =
@@ -43,11 +43,11 @@ public:
 //    template <size_t count, bool is_prod = false>
 //    worker<handler, thread, count, is_prod> map(const barriers<count>& in_barriers)
 //    { return worker<handler, thread, count, is_producer>(h, in_barriers, out_barrier); }
-    worker<handler, thread, barrier_count, is_producer> remap(size_t new_barrier) const {
-        barriers<barrier_count> in(in_barriers);
-        in += new_barrier;
-        return worker<handler, thread, barrier_count, is_producer>(h, in, out_barrier + new_barrier);
-    }
+//    worker<handler, thread, barrier_count, is_producer> remap(size_t new_barrier) const {
+//        barriers<barrier_count> in(in_barriers);
+//        in += new_barrier;
+//        return worker<handler, thread, barrier_count, is_producer>(h, in, out_barrier + new_barrier);
+//    }
     worker<handler, thread, barrier_count, is_producer>& shift(size_t new_barrier) {
         out_barrier += new_barrier;
         in_barriers += new_barrier;
@@ -115,6 +115,9 @@ public:
         return *this;
     }
     seq(left first, right second) : first(first), second(second) {}
+
+    template <typename visitor>
+    void apply(visitor& v) const { v(first); v(second); }
 private:
     left first;
     right second;
@@ -166,7 +169,7 @@ template <size_t count>
 struct barrier_values {
     static const size_t size = count;
     index_type value[count];
-    barrier_values() { for(auto v : value) v = 0; }
+    barrier_values() { for(auto& v : value) v = 0; }
 };
 
 template <size_t length, typename type>
@@ -247,6 +250,9 @@ public:
         };
         threads.push_back(std::thread(thread_func));
     }
+    template <typename left, typename right>
+    void operator() (const seq<left, right>& s) { return s.apply(*this); }
+
 private:
     conveyor_type& conveyor;
     barrier_values<barrier_count>& barriers;
@@ -270,7 +276,33 @@ size_t f2() {
         return i - i1;
     });
 
-    return w1.get_out_barriers().value[0];
+    auto w2 = create_worker([&](iter i1, iter i2){
+        if(initial_value == 9)
+           return 0;
+        iter i = i1;
+        for(; i < i2; ++i) {
+            *i += 5;
+        }
+        return i - i1;
+    });
+
+    auto w3 = create_worker([&](iter i1, iter i2){
+        if(initial_value == 9)
+           return 0;
+        iter i = i1;
+        for(; i < i2; ++i) {
+            *i *= *i;
+        }
+        return i - i1;
+    });
+
+    auto s = create_seq(w1, create_seq(w2,w3));
+
+    thread_creator<conv_belt, 3> creator(b, bar);
+
+//    creator(s);
+
+    return s.get_out_barriers().value[0];
 }
 
 }
