@@ -87,6 +87,10 @@ struct value_printer
 int main() {
     std::cout << "Hello from autocheck-test.\n";
 
+    conv3::f();
+
+    return 0;
+
     boost::mpl::for_each<
         typename conv::set_union<
             boost::mpl::vector_c<int, 0, 7, 5, 3, 4>,
