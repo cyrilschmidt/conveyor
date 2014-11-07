@@ -89,6 +89,8 @@ int main() {
 
     conv3::f();
 
+    conv3::f2();
+
     return 0;
 
     boost::mpl::for_each<

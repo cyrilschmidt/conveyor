@@ -2,10 +2,15 @@
 #define CONVEYOR3_H
 
 #include <algorithm>
+#include <atomic>
 #include <thread>
 #include <deque>
 #include <iostream>
+#include <vector>
+#include <tuple>
+
 #include <cxxabi.h>
+
 
 namespace conv3 {
 
@@ -40,14 +45,7 @@ public:
     size_t get_out_barrier() const { return out_barrier; }
     template <size_t count, bool is_prod = false> using mapped_type =
     worker<handler, thread, count, is_prod>;
-//    template <size_t count, bool is_prod = false>
-//    worker<handler, thread, count, is_prod> map(const barriers<count>& in_barriers)
-//    { return worker<handler, thread, count, is_producer>(h, in_barriers, out_barrier); }
-//    worker<handler, thread, barrier_count, is_producer> remap(size_t new_barrier) const {
-//        barriers<barrier_count> in(in_barriers);
-//        in += new_barrier;
-//        return worker<handler, thread, barrier_count, is_producer>(h, in, out_barrier + new_barrier);
-//    }
+
     worker<handler, thread, barrier_count, is_producer>& shift(size_t new_barrier) {
         out_barrier += new_barrier;
         in_barriers += new_barrier;
@@ -67,7 +65,7 @@ public:
     typedef thread id;
     typedef handler handler_type;
 
-    worker(handler h) : h(h) {}
+    worker(handler h) : h(h), out_barrier(0) {}
 
     static const size_t out_barrier_count = 1;
 
@@ -85,7 +83,7 @@ public:
     worker<handler, thread, 0, false>& shift(size_t new_barrier) { out_barrier += new_barrier; return *this; }
 
 private:
-    worker(handler h, size_t out_barrier) : h(h), out_barrier(out_barrier) {}
+    worker(handler h, size_t out_barrier);
     handler h;
     size_t out_barrier;
 };
@@ -119,6 +117,7 @@ public:
     template <typename visitor>
     void apply(visitor& v) const { v(first); v(second); }
 private:
+//    seq(const seq<left,right>& other) : first(other.first), second(other.second) {}
     left first;
     right second;
 };
@@ -168,7 +167,7 @@ typedef int index_type;
 template <size_t count>
 struct barrier_values {
     static const size_t size = count;
-    index_type value[count];
+    std::atomic<index_type> value[count];
     barrier_values() { for(auto& v : value) v = 0; }
 };
 
@@ -194,7 +193,7 @@ int operator - (const belt_iterator<belt_type>& lhs,
 template <typename belt_type>
 class belt_iterator {
 public:
-    belt_iterator(belt_type belt, index_type index) : belt(belt), index(index) {}
+    belt_iterator(belt_type& belt, index_type index) : belt(belt), index(index) {}
     typename belt_type::value_type& operator * () { return belt[index]; }
     belt_iterator<belt_type>& operator ++() { ++index; return *this; }
     bool operator < (const belt_iterator<belt_type>& other) const { return index < other.index; }
@@ -213,10 +212,12 @@ int operator - (const belt_iterator<belt_type>& lhs,
 
 template <typename barriers_type, typename barrier_values_type>
 index_type get_min_index(const barriers_type& barriers, const barrier_values_type& values) {
-    index_type result = values.value[barriers.value[0]];
-    for(size_t barrier: barriers.value)
-        if(values.value[barrier] < result)
-            result = values.value[barrier];
+    index_type result = values.value[barriers.value[0]].load(std::memory_order_acquire);
+    for(size_t barrier: barriers.value) {
+        auto value = values.value[barrier].load(std::memory_order_acquire);
+        if(value < result)
+            result = value;
+    }
     return result;
 }
 
@@ -226,25 +227,24 @@ public:
 
     thread_creator(conveyor_type& conveyor,
         barrier_values<barrier_count>& barriers) : conveyor(conveyor), barriers(barriers) {}
-    void start() {} // todo: start all threads
-    void join() {} // todo: join all threads
+    void join() { for (auto& t: threads) t.join(); }
 
     template <typename handler, size_t in_barrier_count, bool is_producer>
     void operator() (const worker<handler, no_thread_id, in_barrier_count, is_producer>& w) {
         auto h = w.get_handler();
-        auto thread_func = [=]() {
+        auto thread_func = [&]() {
             while(true) {
                 index_type upper = get_min_index(w.get_in_barriers(), barriers);
                 if(is_producer)
                     upper = conveyor.wrap_around(upper);
-                index_type lower = barriers.value[w.get_out_barrier()]; // todo: make it atomic
+                auto& out_barrier = barriers.value[w.get_out_barrier()];
+                index_type lower =  out_barrier.load(std::memory_order_relaxed);
                 if(lower < upper) {
-                    size_t result = h(belt_iterator<conveyor_type>(conveyor, lower),
+                    auto result = h(belt_iterator<conveyor_type>(conveyor, lower),
                         belt_iterator<conveyor_type>(conveyor, upper));
-                    if(result) {
-                        barriers.value[w.get_out_barrier()] += result;
-                    } else
-                        break; // if the handler returns 0, exit the thread
+                    out_barrier.store(lower+std::get<0>(result), std::memory_order_release);
+                    if(!std::get<1>(result))
+                        break; // if the handler returns <_, false>, exit the thread
                 }
             }
         };
@@ -254,55 +254,62 @@ public:
     void operator() (const seq<left, right>& s) { return s.apply(*this); }
 
 private:
+    thread_creator(const thread_creator<conveyor_type, barrier_count>&);
     conveyor_type& conveyor;
     barrier_values<barrier_count>& barriers;
     std::deque<std::thread> threads;
 };
 
-size_t f2() {
+void f2() {
     typedef belt<10, int> conv_belt;
     typedef belt_iterator<conv_belt> iter;
     conv_belt b;
     barrier_values<3> bar;
-    int initial_value = 0;
+    int result[10];
+    int result_index = 0;
 
-    auto w1 = create_worker([&](iter i1, iter i2){
-        if(initial_value == 9)
-           return 0;
+    auto w1 = create_worker([](iter i1, iter i2){
+        static int initial_value = 0;
         iter i = i1;
         for(; i < i2 && initial_value < 10; ++i, ++initial_value) {
             *i = initial_value;
         }
-        return i - i1;
+        return std::make_tuple(i - i1, initial_value < 10);
     });
 
-    auto w2 = create_worker([&](iter i1, iter i2){
-        if(initial_value == 9)
-           return 0;
+    auto w2 = create_worker([](iter i1, iter i2){
         iter i = i1;
+        bool go_on = true;
         for(; i < i2; ++i) {
             *i += 5;
+            go_on = (*i < 14);
         }
-        return i - i1;
+        return std::make_tuple(i - i1, go_on);
     });
 
     auto w3 = create_worker([&](iter i1, iter i2){
-        if(initial_value == 9)
-           return 0;
         iter i = i1;
+        bool go_on = true;
         for(; i < i2; ++i) {
+            go_on = (*i < 14);
             *i *= *i;
+            result[result_index++] = *i;
         }
-        return i - i1;
+        return std::make_tuple(i - i1, go_on);
     });
 
-    auto s = create_seq(w1, create_seq(w2,w3));
+    auto s1 = create_seq(w1, create_seq(w2,w3));
+
+    auto s2 = s1.map<s1.out_barrier_count, true>(s1.get_out_barriers());
 
     thread_creator<conv_belt, 3> creator(b, bar);
 
-//    creator(s);
+    creator(s2);
 
-    return s.get_out_barriers().value[0];
+    creator.join();
+
+    for(auto v: result) { std::cout << v << '\n'; }
+
 }
 
 }
