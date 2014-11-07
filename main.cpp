@@ -87,8 +87,6 @@ struct value_printer
 int main() {
     std::cout << "Hello from autocheck-test.\n";
 
-    conv3::f();
-
     conv3::f2();
 
     return 0;

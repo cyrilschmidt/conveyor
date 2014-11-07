@@ -1,16 +1,11 @@
 #ifndef CONVEYOR3_H
 #define CONVEYOR3_H
 
-#include <algorithm>
 #include <atomic>
 #include <thread>
 #include <deque>
 #include <iostream>
-#include <vector>
 #include <tuple>
-
-#include <cxxabi.h>
-
 
 namespace conv3 {
 
@@ -131,37 +126,6 @@ create_seq(lhs f, rhs s) {
 }
 
 
-size_t f() {
-    int i = 0;
-    worker<int> w1(i);
-    worker<int> w2(i);
-    worker<int> w3(i);
-
-  int     status;
-  char   *realname;
-
-//    seq<worker<int>,worker<int>> s1(w1, w2);
-//    seq<seq<worker<int>,worker<int>>,worker<int>> s2(s1,w3);
-//    seq<worker<int>,seq<worker<int>,worker<int>>> s3(w3,s1);
-    auto s1 = create_seq(w1,w2);
-    auto s2 = create_seq(w3,s1);
-//    auto s2 = create(w3,s1);
-//    auto s3 = create(s2,w3);
-  realname = abi::__cxa_demangle(typeid(w1).name(), 0, 0, &status);
-  std::cout << "w1: " << realname << "\t: " << status << '\n';
-  free(realname);
-
-  realname = abi::__cxa_demangle(typeid(s1).name(), 0, 0, &status);
-  std::cout << "s1: " << realname << "\t: " << status << '\n';
-  free(realname);
-
-  realname = abi::__cxa_demangle(typeid(s2).name(), 0, 0, &status);
-  std::cout << "mt: " << realname << "\t: " << status << '\n';
-  free(realname);
-
-    return s1.get_out_barriers().value[0];
-}
-
 typedef int index_type;
 
 template <size_t count>
@@ -231,7 +195,6 @@ public:
 
     template <typename handler, size_t in_barrier_count, bool is_producer>
     void operator() (const worker<handler, no_thread_id, in_barrier_count, is_producer>& w) {
-//        auto& h = w.get_handler();
         auto thread_func = [&]() {
             while(true) {
                 index_type upper = get_min_index(w.get_in_barriers(), barriers);
