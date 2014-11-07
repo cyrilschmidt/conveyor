@@ -231,7 +231,7 @@ public:
 
     template <typename handler, size_t in_barrier_count, bool is_producer>
     void operator() (const worker<handler, no_thread_id, in_barrier_count, is_producer>& w) {
-        auto h = w.get_handler();
+//        auto& h = w.get_handler();
         auto thread_func = [&]() {
             while(true) {
                 index_type upper = get_min_index(w.get_in_barriers(), barriers);
@@ -240,7 +240,7 @@ public:
                 auto& out_barrier = barriers.value[w.get_out_barrier()];
                 index_type lower =  out_barrier.load(std::memory_order_relaxed);
                 if(lower < upper) {
-                    auto result = h(belt_iterator<conveyor_type>(conveyor, lower),
+                    auto result = w.get_handler()(belt_iterator<conveyor_type>(conveyor, lower),
                         belt_iterator<conveyor_type>(conveyor, upper));
                     out_barrier.store(lower+std::get<0>(result), std::memory_order_release);
                     if(!std::get<1>(result))

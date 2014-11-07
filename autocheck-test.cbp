@@ -37,7 +37,10 @@
 		<Linker>
 			<Add option="-pthread" />
 		</Linker>
+		<Unit filename="conveyor3.h" />
+		<Unit filename="hlist.h" />
 		<Unit filename="main.cpp" />
+		<Unit filename="type_map.h" />
 		<Extensions>
 			<code_completion />
 			<debugger />
