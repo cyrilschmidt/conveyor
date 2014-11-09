@@ -7,6 +7,8 @@
 #include <iostream>
 #include <tuple>
 
+#include "belt.h"
+
 namespace conv3 {
 
 template <size_t id>
@@ -126,26 +128,12 @@ create_seq(lhs f, rhs s) {
 }
 
 
-typedef int index_type;
-
 template <size_t count>
 struct barrier_values {
     static const size_t size = count;
     std::atomic<index_type> value[count];
     barrier_values() { for(auto& v : value) v = 0; }
 };
-
-template <size_t length, typename type>
-class belt {
-public:
-    static const size_t size = length;
-    typedef type value_type;
-    type& operator [] (index_type index) { return data[index%length]; }
-    index_type wrap_around(index_type index) const { return index+length; }
-private:
-    type data[length];
-};
-
 
 template <typename belt_type>
 class belt_iterator;
@@ -275,6 +263,6 @@ void f2() {
 
 }
 
-}
+} // namespace
 
 #endif // CONVEYOR3_H
