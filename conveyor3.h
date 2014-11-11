@@ -135,33 +135,6 @@ struct barrier_values {
     barrier_values() { for(auto& v : value) v = 0; }
 };
 
-template <typename belt_type>
-class belt_iterator;
-
-template <typename belt_type>
-int operator - (const belt_iterator<belt_type>& lhs,
-                const belt_iterator<belt_type>& rhs);
-
-template <typename belt_type>
-class belt_iterator {
-public:
-    belt_iterator(belt_type& belt, index_type index) : belt(belt), index(index) {}
-    typename belt_type::value_type& operator * () { return belt[index]; }
-    belt_iterator<belt_type>& operator ++() { ++index; return *this; }
-    bool operator < (const belt_iterator<belt_type>& other) const { return index < other.index; }
-private:
-    belt_type& belt;
-    index_type index;
-    friend int operator - <>(const belt_iterator<belt_type>& lhs,
-                           const belt_iterator<belt_type>& rhs);
-};
-
-template <typename belt_type>
-int operator - (const belt_iterator<belt_type>& lhs,
-                const belt_iterator<belt_type>& rhs) {
-    return lhs.index - rhs.index;
-}
-
 template <typename barriers_type, typename barrier_values_type>
 index_type get_min_index(const barriers_type& barriers, const barrier_values_type& values) {
     index_type result = values.value[barriers.value[0]].load(std::memory_order_acquire);
@@ -212,7 +185,7 @@ private:
 };
 
 void f2() {
-    typedef belt<10, int> conv_belt;
+    typedef belt<10, boost::mpl::vector<int, int, int> > conv_belt;
     typedef belt_iterator<conv_belt> iter;
     conv_belt b;
     barrier_values<3> bar;
@@ -223,7 +196,7 @@ void f2() {
         static int initial_value = 0;
         iter i = i1;
         for(; i < i2 && initial_value < 10; ++i, ++initial_value) {
-            *i = initial_value;
+            i->get<0>() = initial_value;
         }
         return std::make_tuple(i - i1, initial_value < 10);
     });
@@ -232,8 +205,8 @@ void f2() {
         iter i = i1;
         bool go_on = true;
         for(; i < i2; ++i) {
-            *i += 5;
-            go_on = (*i < 14);
+            i->get<1>() = i->get<0>()+5;
+            go_on = (i->get<1>() < 14);
         }
         return std::make_tuple(i - i1, go_on);
     });
@@ -242,9 +215,9 @@ void f2() {
         iter i = i1;
         bool go_on = true;
         for(; i < i2; ++i) {
-            go_on = (*i < 14);
-            *i *= *i;
-            result[result_index++] = *i;
+            go_on = (i->get<1>() < 14);
+            i->get<2>() = i->get<1>()*i->get<1>();
+            result[result_index++] = i->get<2>();
         }
         return std::make_tuple(i - i1, go_on);
     });

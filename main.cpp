@@ -99,6 +99,7 @@ int main() {
     > ( value_printer() );
 
     auto start = std::chrono::system_clock::now();
+    /*
     autocheck::check<std::vector<int>>([](std::vector<int>& input) {
             return prop_test_conv<std::vector<int>, int(*)(int), 3>(input, [](int i) { return i;});
         }, 300);
@@ -109,7 +110,9 @@ int main() {
     autocheck::check<std::vector<int>>([](std::vector<int>& input) {
             return prop_test_conv<std::vector<int>, int(*)(int), 7>(input, [](int i) { return i%31;});
         }, 300);
+
     duration = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now() - start);
     std::cout << "Elapsed time: " << duration.count() << "ms.\n";
+    */
 }
