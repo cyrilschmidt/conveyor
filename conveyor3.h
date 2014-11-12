@@ -6,6 +6,7 @@
 #include <deque>
 #include <iostream>
 #include <tuple>
+#include <boost/mpl/at.hpp>
 
 #include "belt.h"
 
