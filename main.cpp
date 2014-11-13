@@ -35,20 +35,28 @@ std::vector<result_type> test_conv(iterator begin, iterator end, func f1) {
     std::vector<result_type> result;
 
     auto w1 = conv3::create_worker([&](iter i1, iter i2){
-        i1->template get<0>() = *begin;
-        ++begin;
-        i1->template get<1>() = begin != end;
-        return std::make_tuple(1, i1->template get<1>());
+        bool go_on = i1->template get<1>() = begin != end;
+        if(go_on) {
+            i1->template get<0>() = *begin;
+            ++begin;
+        }
+        return std::make_tuple(1, go_on);
     });
 
     auto w2 = conv3::create_worker([&](iter i1, iter i2){
-        i1->template get<2>() = f1(i1->template get<0>());
-        return std::make_tuple(1, i1->template get<1>());
+        bool go_on = i1->template get<1>();
+        if(go_on) {
+            i1->template get<2>() = f1(i1->template get<0>());
+        }
+        return std::make_tuple(1, go_on);
     });
 
     auto w3 = conv3::create_worker([&](iter i1, iter i2){
-        result.push_back(i1->template get<2>());
-        return std::make_tuple(1, i1->template get<1>());
+        bool go_on = i1->template get<1>();
+        if(go_on) {
+            result.push_back(i1->template get<2>());
+        }
+        return std::make_tuple(1, go_on);
     });
 
     auto s1 = conv3::create_seq(w1, create_seq(w2,w3));
