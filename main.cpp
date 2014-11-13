@@ -84,6 +84,67 @@ struct value_printer
     }
 };
 
+
+namespace conv3 {
+void f2() {
+    typedef belt<10, boost::mpl::vector<int, int, int> > conv_belt;
+    typedef belt_iterator<conv_belt> iter;
+    conv_belt b;
+    barrier_values<3> bar;
+    int result[10];
+    int result_index = 0;
+
+    auto w1 = create_worker([](iter i1, iter i2){
+        static int initial_value = 0;
+        iter i = i1;
+        for(; i < i2 && initial_value < 10; ++i, ++initial_value) {
+            i->get<0>() = initial_value;
+        }
+        return std::make_tuple(i - i1, initial_value < 10);
+    });
+
+    auto w2 = create_worker([](iter i1, iter i2){
+        iter i = i1;
+        bool go_on = true;
+        for(; i < i2; ++i) {
+            i->get<1>() = i->get<0>()+5;
+            go_on = (i->get<1>() < 14);
+        }
+        return std::make_tuple(i - i1, go_on);
+    });
+
+    auto w3 = create_worker([&](iter i1, iter i2){
+        iter i = i1;
+        bool go_on = true;
+        for(; i < i2; ++i) {
+            go_on = (i->get<1>() < 14);
+            i->get<2>() = i->get<1>()*i->get<1>();
+            result[result_index++] = i->get<2>();
+        }
+        return std::make_tuple(i - i1, go_on);
+    });
+
+    auto s1 = create_seq(w1, create_seq(w2,w3));
+
+    auto s2 = s1.map<s1.out_barrier_count, true>(s1.get_out_barriers());
+
+    thread_creator<conv_belt, 3> creator(b, bar);
+
+    creator(s2);
+
+    creator.join();
+
+    for(auto v: result) { std::cout << v << '\n'; }
+
+    for(size_t i = 0; i<10; ++i) {
+        iter it(b, i);
+        std::cout << "0: " << it->get<0>() << ", 1: " << it->get<1>() << ", 2: " << it->get<2>() << '\n';
+    }
+
+}
+} // namespace
+
+
 int main() {
     std::cout << "Hello from autocheck-test.\n";
 

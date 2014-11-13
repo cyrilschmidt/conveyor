@@ -135,14 +135,6 @@ int operator - (const belt_iterator<belt_type>& lhs,
     return lhs.impl - rhs.impl;
 }
 
-
-
-void g() {
-
-   belt<10, boost::mpl::vector<int, long, double> > b;
-
-}
-
 } // namespace
 
 #endif // BELT_H
