@@ -173,7 +173,6 @@ int main() {
     std::cout << result << '\n';
     result = prop_test_conv<std::vector<int>, int, decltype(f), 4>(test_data, f);
     std::cout << result << '\n';
-    return 0;
     result = prop_test_conv<std::vector<int>, int, decltype(f), 3>(test_data, f);
     std::cout << result << '\n';
     result = prop_test_conv<std::vector<int>, int, decltype(f), 2>(test_data, f);
@@ -187,9 +186,9 @@ int main() {
     std::cout << "Elapsed time: " << duration.count() << "ms.\n";
 
     start = std::chrono::system_clock::now();
-//    autocheck::check<std::vector<int>>([](std::vector<int>& input) {
-//            return prop_test_conv<std::vector<int>, int, int(*)(int), 7>(input, [](int i) { return i%31;});
-//        }, 300);
+    autocheck::check<std::vector<int>>([](std::vector<int>& input) {
+            return prop_test_conv<std::vector<int>, int, int(*)(int), 7>(input, [](int i) { return i%31;});
+        }, 300);
 
     duration = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now() - start);
