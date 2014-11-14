@@ -7,6 +7,7 @@
 #include <iostream>
 #include <tuple>
 #include <boost/mpl/at.hpp>
+#include <memory>
 
 #include "belt.h"
 
@@ -20,7 +21,7 @@ struct thread_id {
 struct no_thread_id {
 };
 
-template <size_t count>
+template<size_t count>
 struct barriers {
     static const size_t size = count;
     size_t value[count];
@@ -29,6 +30,16 @@ struct barriers {
         return *this;
     }
 };
+
+struct barrier_values {
+    const size_t size;
+    const std::unique_ptr<std::atomic<index_type>[]> value;
+    barrier_values(size_t size) : size(size), value(new std::atomic<index_type>[size]) {
+        for(size_t i = 0; i < size; ++i)
+            value[i] = 0;
+    }
+};
+
 
 template <typename handler, typename thread = no_thread_id, size_t barrier_count = 0, bool is_producer = false>
 class worker {
@@ -129,13 +140,6 @@ create_seq(lhs f, rhs s) {
 }
 
 
-template <size_t count>
-struct barrier_values {
-    static const size_t size = count;
-    std::atomic<index_type> value[count];
-    barrier_values() { for(auto& v : value) v = 0; }
-};
-
 template <typename barriers_type, typename barrier_values_type>
 index_type get_min_index(const barriers_type& barriers, const barrier_values_type& values) {
     index_type result = values.value[barriers.value[0]].load(std::memory_order_acquire);
@@ -152,7 +156,7 @@ class thread_creator {
 public:
 
     thread_creator(conveyor_type& conveyor,
-        barrier_values<barrier_count>& barriers) : conveyor(conveyor), barriers(barriers) {}
+        barrier_values& barriers) : conveyor(conveyor), barriers(barriers) {}
     void join() { for (auto& t: threads) t.join(); }
 
     template <typename handler, size_t in_barrier_count, bool is_producer>
@@ -181,10 +185,23 @@ public:
 private:
     thread_creator(const thread_creator<conveyor_type, barrier_count>&);
     conveyor_type& conveyor;
-    barrier_values<barrier_count>& barriers;
+    barrier_values& barriers;
     std::deque<std::thread> threads;
 };
 
+class max_barrier_index {
+public:
+    max_barrier_index() : value(0) {}
+    template <typename handler, size_t in_barrier_count, bool is_producer>
+    void operator() (const worker<handler, no_thread_id, in_barrier_count, is_producer>& w) {
+        value = std::max(value, w.get_out_barrier());
+    }
+    template <typename left, typename right>
+    void operator() (const seq<left, right>& s) { return s.apply(*this); }
+    size_t get_value() const { return value; }
+private:
+    size_t value;
+};
 
 } // namespace
 

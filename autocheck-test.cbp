@@ -37,6 +37,7 @@
 		<Linker>
 			<Add option="-pthread" />
 		</Linker>
+		<Unit filename="belt.h" />
 		<Unit filename="conveyor3.h" />
 		<Unit filename="hlist.h" />
 		<Unit filename="main.cpp" />
