@@ -180,7 +180,7 @@ public:
         threads.push_back(std::thread(thread_func));
     }
     template <typename left, typename right>
-    void operator() (const seq<left, right>& s) { return s.apply(*this); }
+    auto operator() (const seq<left, right>& s) -> decltype(s.apply(*this)) { return s.apply(*this); }
 
 private:
     thread_creator(const thread_creator<conveyor_type, barrier_count>&);
