@@ -11,6 +11,7 @@
 
 #include "belt.h"
 #include "seq.h"
+#include "par.h"
 
 namespace conv3 {
 
@@ -135,8 +136,12 @@ public:
         threads.push_back(std::thread(thread_func));
         return *this;
     }
+
     template <typename left, typename right>
     auto operator() (const seq<left, right>& s) -> decltype(s.apply(*this)) { return s.apply(*this); }
+
+    template <typename top, typename bottom>
+    auto operator() (const par<top, bottom>& p) -> decltype(p.apply(*this)) { return p.apply(*this); }
 
 private:
     thread_creator(const thread_creator<conveyor_type>&);
@@ -148,13 +153,19 @@ private:
 class max_barrier_index {
 public:
     max_barrier_index() : value(0) {}
+
     template <typename handler, size_t in_barrier_count, bool is_producer>
     max_barrier_index& operator() (const worker<handler, no_thread_id, in_barrier_count, is_producer>& w) {
         value = std::max(value, w.get_out_barrier());
         return *this;
     }
+
     template <typename left, typename right>
     auto operator() (const seq<left, right>& s) -> decltype(s.apply(*this)) { return s.apply(*this); }
+
+    template <typename top, typename bottom>
+    auto operator() (const par<top, bottom>& p) -> decltype(p.apply(*this)) { return p.apply(*this); }
+
     size_t get_value() const { return value; }
 private:
     size_t value;
