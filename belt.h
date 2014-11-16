@@ -62,6 +62,8 @@ public:
     static_assert(boost::mpl::is_sequence<sequence>::value, "belt requires a sequence of types as template parameter");
     static const size_t size = length;
     index_type wrap_around(index_type index) const { return index+length; }
+    template <typename workers_chain>
+    void run(const workers_chain&);
 private:
     typedef typename boost::mpl::transform<sequence, typename impl::add_extent<length> >::type array_sequence;
     typename impl::tuple_maker<array_sequence>::type data;

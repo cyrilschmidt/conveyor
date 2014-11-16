@@ -62,15 +62,17 @@ std::vector<result_type> test_conv(iterator begin, iterator end, func f1) {
 
     auto s2 = s1.template map<s1.out_barrier_count, true>(s1.get_out_barriers());
 
-    conv3::max_barrier_index i;
-    size_t barrier_count = i(s2).get_value()+1;
-    conv3::barrier_values bar(barrier_count);
+//    conv3::max_barrier_index i;
+//    size_t barrier_count = i(s2).get_value()+1;
+//    conv3::barrier_values bar(barrier_count);
+//
+//    conv3::thread_creator<conv_belt> creator(b, bar);
+//
+//    creator(s2);
+//
+//    creator.join();
 
-    conv3::thread_creator<conv_belt> creator(b, bar);
-
-    creator(s2);
-
-    creator.join();
+    b.run(s2);
 
     return result;
 }
@@ -142,15 +144,17 @@ void f2() {
 
     auto s2 = s1.map<s1.out_barrier_count, true>(s1.get_out_barriers());
 
-    conv3::max_barrier_index i;
-    size_t barrier_count = i(s2).get_value()+1;
-    barrier_values bar(barrier_count);
+//    conv3::max_barrier_index i;
+//    size_t barrier_count = i(s2).get_value()+1;
+//    barrier_values bar(barrier_count);
+//
+//    thread_creator<conv_belt> creator(b, bar);
+//
+//    creator(s2);
+//
+//    creator.join();
 
-    thread_creator<conv_belt> creator(b, bar);
-
-    creator(s2);
-
-    creator.join();
+    b.run(s2);
 
     for(auto v: result) { std::cout << v << '\n'; }
 

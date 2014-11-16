@@ -171,6 +171,16 @@ private:
     size_t value;
 };
 
+template<size_t length, typename sequence>
+template <typename workers_chain>
+void belt<length, sequence>::run(const workers_chain& s) {
+    barrier_values bar(max_barrier_index()(s).get_value()+1);
+
+    thread_creator<belt<length, sequence> > creator(*this, bar);
+
+    creator(s).join();
+}
+
 } // namespace
 
 #endif // CONVEYOR3_H
