@@ -31,7 +31,6 @@ std::vector<result_type> test_conv(iterator begin, iterator end, func f1) {
     typedef conv3::belt<conv_len, boost::mpl::vector<value_type, bool, result_type> > conv_belt;
     typedef conv3::belt_iterator<conv_belt> iter;
     conv_belt b;
-    conv3::barrier_values bar(3);
     std::vector<result_type> result;
 
     auto w1 = conv3::create_worker([&](iter i1, iter i2){
@@ -63,7 +62,11 @@ std::vector<result_type> test_conv(iterator begin, iterator end, func f1) {
 
     auto s2 = s1.template map<s1.out_barrier_count, true>(s1.get_out_barriers());
 
-    conv3::thread_creator<conv_belt, 3> creator(b, bar);
+    conv3::max_barrier_index i;
+    size_t barrier_count = i(s2).get_value()+1;
+    conv3::barrier_values bar(barrier_count);
+
+    conv3::thread_creator<conv_belt> creator(b, bar);
 
     creator(s2);
 
@@ -102,7 +105,6 @@ void f2() {
     typedef belt<10, boost::mpl::vector<int, int, int> > conv_belt;
     typedef belt_iterator<conv_belt> iter;
     conv_belt b;
-    barrier_values bar(3);
     int result[10];
     int result_index = 0;
 
@@ -140,7 +142,11 @@ void f2() {
 
     auto s2 = s1.map<s1.out_barrier_count, true>(s1.get_out_barriers());
 
-    thread_creator<conv_belt, 3> creator(b, bar);
+    conv3::max_barrier_index i;
+    size_t barrier_count = i(s2).get_value()+1;
+    barrier_values bar(barrier_count);
+
+    thread_creator<conv_belt> creator(b, bar);
 
     creator(s2);
 

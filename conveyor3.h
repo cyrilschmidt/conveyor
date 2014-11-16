@@ -10,6 +10,7 @@
 #include <memory>
 
 #include "belt.h"
+#include "seq.h"
 
 namespace conv3 {
 
@@ -19,16 +20,6 @@ struct thread_id {
 };
 
 struct no_thread_id {
-};
-
-template<size_t count>
-struct barriers {
-    static const size_t size = count;
-    size_t value[count];
-    barriers<count>& operator += (size_t new_barrier) {
-        for (size_t &v: value) { v += new_barrier; }
-        return *this;
-    }
 };
 
 struct barrier_values {
@@ -100,44 +91,6 @@ private:
 template<typename handler>
 worker<handler> create_worker(handler h) { return worker<handler>(h); }
 
-// Sequential execution of two workers
-template <typename left, typename right>
-class seq
-{
-public:
-    template <size_t count, bool is_producer = false> using mapped_type =
-    seq<typename left::template mapped_type<count, is_producer>, right>;
-    template <size_t count, bool is_producer = false>
-    mapped_type<count, is_producer> map(const barriers<count>& in_barriers) {
-        return mapped_type<count, is_producer>(first.map<count, is_producer>(in_barriers), second);
-    }
-
-    static const size_t out_barrier_count = right::out_barrier_count;
-    size_t next_barrier() const { return second.next_barrier(); }
-    barriers<out_barrier_count> get_out_barriers() const { return second.get_out_barriers(); }
-
-    seq<left, right>& shift(size_t new_barrier) {
-        first.shift(new_barrier);
-        second.shift(new_barrier);
-        return *this;
-    }
-    seq(left first, right second) : first(first), second(second) {}
-
-private:
-    left first;
-    right second;
-public:
-    template <typename visitor>
-    auto apply(visitor& v) const -> decltype(v(first)(second)) { return v(first)(second); }
-};
-
-
-template <typename lhs, typename rhs>
-seq<lhs, typename rhs::template mapped_type<lhs::out_barrier_count> >
-create_seq(lhs f, rhs s) {
-    return seq<lhs, typename rhs::template mapped_type<lhs::out_barrier_count> >(f,
-        s.shift(f.next_barrier()).template map<lhs::out_barrier_count>(f.get_out_barriers()));
-}
 
 
 template <typename barriers_type, typename barrier_values_type>
@@ -151,7 +104,7 @@ index_type get_min_index(const barriers_type& barriers, const barrier_values_typ
     return result;
 }
 
-template <typename conveyor_type, size_t barrier_count>
+template <typename conveyor_type>
 class thread_creator {
 public:
 
@@ -186,7 +139,7 @@ public:
     auto operator() (const seq<left, right>& s) -> decltype(s.apply(*this)) { return s.apply(*this); }
 
 private:
-    thread_creator(const thread_creator<conveyor_type, barrier_count>&);
+    thread_creator(const thread_creator<conveyor_type>&);
     conveyor_type& conveyor;
     barrier_values& barriers;
     std::deque<std::thread> threads;
@@ -196,8 +149,9 @@ class max_barrier_index {
 public:
     max_barrier_index() : value(0) {}
     template <typename handler, size_t in_barrier_count, bool is_producer>
-    void operator() (const worker<handler, no_thread_id, in_barrier_count, is_producer>& w) {
+    max_barrier_index& operator() (const worker<handler, no_thread_id, in_barrier_count, is_producer>& w) {
         value = std::max(value, w.get_out_barrier());
+        return *this;
     }
     template <typename left, typename right>
     auto operator() (const seq<left, right>& s) -> decltype(s.apply(*this)) { return s.apply(*this); }
