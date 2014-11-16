@@ -123,12 +123,12 @@ public:
     }
     seq(left first, right second) : first(first), second(second) {}
 
-    template <typename visitor>
-    void apply(visitor& v) const { v(first); v(second); }
 private:
-//    seq(const seq<left,right>& other) : first(other.first), second(other.second) {}
     left first;
     right second;
+public:
+    template <typename visitor>
+    auto apply(visitor& v) const -> decltype(v(first)(second)) { return v(first)(second); }
 };
 
 
@@ -160,7 +160,9 @@ public:
     void join() { for (auto& t: threads) t.join(); }
 
     template <typename handler, size_t in_barrier_count, bool is_producer>
-    void operator() (const worker<handler, no_thread_id, in_barrier_count, is_producer>& w) {
+    auto operator()
+        (const worker<handler, no_thread_id, in_barrier_count, is_producer>& w)
+        -> decltype(*this) {
         auto thread_func = [&]() {
             while(true) {
                 index_type upper = get_min_index(w.get_in_barriers(), barriers);
@@ -178,6 +180,7 @@ public:
             }
         };
         threads.push_back(std::thread(thread_func));
+        return *this;
     }
     template <typename left, typename right>
     auto operator() (const seq<left, right>& s) -> decltype(s.apply(*this)) { return s.apply(*this); }
@@ -197,7 +200,7 @@ public:
         value = std::max(value, w.get_out_barrier());
     }
     template <typename left, typename right>
-    void operator() (const seq<left, right>& s) { return s.apply(*this); }
+    auto operator() (const seq<left, right>& s) -> decltype(s.apply(*this)) { return s.apply(*this); }
     size_t get_value() const { return value; }
 private:
     size_t value;
