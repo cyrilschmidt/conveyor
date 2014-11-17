@@ -81,9 +81,9 @@ public:
     template<size_t value_index>
     typename boost::mpl::at<sequence, boost::mpl::int_<value_index> >::type &
         get() { return impl::getter<value_index>::get(target->data)[index%length]; }
-//    template<size_t value_index>
-//    typename std::tuple_element<value_index, typename belt<length, sequence>::value_type> const&
-//        get() const { return target->data.get<value_index>[index]; }
+    template<size_t value_index>
+    typename boost::mpl::at<sequence, boost::mpl::int_<value_index> >::type const&
+        get() const { return target->data.get<value_index>[index]; }
     belt_iter_impl<belt<length, sequence> >& swap(belt_iter_impl<belt<length, sequence> >& other) {
         std::swap(target, other.target);
         std::swap(index, other.index);

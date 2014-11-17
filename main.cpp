@@ -72,17 +72,6 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
 
     auto s1 = conv3::create_seq(w1, create_seq(create_par(w2,w3), w4));
 
-
-//    conv3::max_barrier_index i;
-//    size_t barrier_count = i(s2).get_value()+1;
-//    conv3::barrier_values bar(barrier_count);
-//
-//    conv3::thread_creator<conv_belt> creator(b, bar);
-//
-//    creator(s2);
-//
-//    creator.join();
-
     b.run(s1);
 
     return result;
@@ -157,18 +146,6 @@ void f2() {
 
     auto s1 = create_seq(w1, create_seq(w2,w3));
 
-//    auto s2 = s1.map<s1.out_barrier_count, true>(s1.get_out_barriers());
-
-//    conv3::max_barrier_index i;
-//    size_t barrier_count = i(s2).get_value()+1;
-//    barrier_values bar(barrier_count);
-//
-//    thread_creator<conv_belt> creator(b, bar);
-//
-//    creator(s2);
-//
-//    creator.join();
-
     b.run(s1);
 
     for(auto v: result) { std::cout << v << '\n'; }
@@ -195,21 +172,6 @@ int main() {
     > ( value_printer() );
 
     auto start = std::chrono::system_clock::now();
-
-//    std::vector<int> test_data({ 15, -2, 7, 160, 9, -15 });
-//    auto f = [](int i) { return i*i*i; };
-
-//    bool result = prop_test_conv<std::vector<int>, int, decltype(f), 6>(test_data, f);
-//    std::cout << result << '\n';
-
-//    result = prop_test_conv<std::vector<int>, int, decltype(f), 5>(test_data, f);
-//    std::cout << result << '\n';
-//    result = prop_test_conv<std::vector<int>, int, decltype(f), 4>(test_data, f);
-//    std::cout << result << '\n';
-//    result = prop_test_conv<std::vector<int>, int, decltype(f), 3>(test_data, f);
-//    std::cout << result << '\n';
-//    result = prop_test_conv<std::vector<int>, int, decltype(f), 2>(test_data, f);
-//    std::cout << result << '\n';
 
     autocheck::check<std::vector<int>>([](std::vector<int>& input) {
             return prop_test_conv<std::vector<int>, int(*)(int), int(*)(int), int(*)(int,int), 3>
