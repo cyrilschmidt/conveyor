@@ -44,6 +44,9 @@ create_seq(lhs f, rhs s) {
         s.shift(f.next_barrier()).template map<lhs::out_barrier_count>(f.get_out_barriers()));
 }
 
+template <typename lhs, typename rhs>
+auto operator >> (lhs f, rhs s) -> decltype (create_seq(f,s)) { return create_seq(f,s); }
+
 }
 
 #endif // SEQ_H

@@ -43,6 +43,10 @@ create_par(lhs f, rhs s) {
     return par<lhs, rhs>(f,s.shift(f.next_barrier()));
 }
 
+template <typename lhs, typename rhs>
+auto operator + (lhs f, rhs s) -> decltype (create_par(f,s)) { return create_par(f,s); }
+
+
 }
 
 #endif // PAR_H

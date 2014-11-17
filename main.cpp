@@ -70,7 +70,8 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
         return std::make_tuple(1, go_on);
     });
 
-    auto s1 = conv3::create_seq(w1, create_seq(create_par(w2,w3), w4));
+//    auto s1 = conv3::create_seq(w1, create_seq(create_par(w2,w3), w4));
+    auto s1 = w1 >> (w2 + w3) >> w4;
 
     b.run(s1);
 
