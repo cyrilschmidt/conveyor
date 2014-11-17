@@ -25,10 +25,14 @@ size_t reader(conveyor_iterator begin, conveyor_iterator end) {
     return 1;
 }
 
-template<typename iterator, typename result_type, typename func, size_t conv_len>
-std::vector<result_type> test_conv(iterator begin, iterator end, func f1) {
+template<typename iterator, typename func1, typename func2, typename func3, size_t conv_len>
+auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> std::vector<decltype(f3(f1(*begin),f2(*begin)))> {
     typedef typename iterator::value_type value_type;
-    typedef conv3::belt<conv_len, boost::mpl::vector<value_type, bool, result_type> > conv_belt;
+    typedef decltype(f1(*begin)) value_type1;
+    typedef decltype(f2(*begin)) value_type2;
+    typedef decltype(f3(f1(*begin),f2(*begin))) result_type;
+
+    typedef conv3::belt<conv_len, boost::mpl::vector<value_type, bool, value_type1, value_type2> > conv_belt;
     typedef conv3::belt_iterator<conv_belt> iter;
     conv_belt b;
     std::vector<result_type> result;
@@ -53,14 +57,21 @@ std::vector<result_type> test_conv(iterator begin, iterator end, func f1) {
     auto w3 = conv3::create_worker([&](iter i1, iter i2){
         bool go_on = i1->template get<1>();
         if(go_on) {
-            result.push_back(i1->template get<2>());
+            i1->template get<3>() = f2(i1->template get<0>());
         }
         return std::make_tuple(1, go_on);
     });
 
-    auto s1 = conv3::create_seq(w1, create_seq(w2,w3));
+    auto w4 = conv3::create_worker([&](iter i1, iter i2){
+        bool go_on = i1->template get<1>();
+        if(go_on) {
+            result.push_back(f3(i1->template get<2>(),i1->template get<3>()));
+        }
+        return std::make_tuple(1, go_on);
+    });
 
-    auto s2 = s1.template map<s1.out_barrier_count, true>(s1.get_out_barriers());
+    auto s1 = conv3::create_seq(w1, create_seq(create_par(w2,w3), w4));
+
 
 //    conv3::max_barrier_index i;
 //    size_t barrier_count = i(s2).get_value()+1;
@@ -72,17 +83,21 @@ std::vector<result_type> test_conv(iterator begin, iterator end, func f1) {
 //
 //    creator.join();
 
-    b.run(s2);
+    b.run(s1);
 
     return result;
 }
 
-template <typename container, typename result_type, typename func, size_t conv_len>
-bool prop_test_conv(container& xs, func f) {
-  auto ys = test_conv<typename container::iterator,result_type,func,conv_len>(xs.begin(), xs.end(), f);
+template <typename container, typename func1, typename func2, typename func3, size_t conv_len>
+bool prop_test_conv(container& xs, func1 f1, func2 f2, func3 f3) {
+  auto ys = test_conv<typename container::iterator,func1,func2,func3,conv_len>(xs.begin(), xs.end(), f1, f2, f3);
   container zs(xs);
-  std::transform(xs.begin(), xs.end(), zs.begin(), f);
-  return ys.size() == zs.size() && std::equal(ys.begin(), ys.end(), zs.begin());
+  std::transform(xs.begin(), xs.end(), zs.begin(), f1);
+  container ts(xs);
+  std::transform(xs.begin(), xs.end(), ts.begin(), f2);
+  container rs(xs);
+  std::transform(zs.begin(), zs.end(), ts.begin(), rs.begin(), f3);
+  return ys.size() == rs.size() && std::equal(ys.begin(), ys.end(), rs.begin());
 }
 
 namespace autocheck {
@@ -142,7 +157,7 @@ void f2() {
 
     auto s1 = create_seq(w1, create_seq(w2,w3));
 
-    auto s2 = s1.map<s1.out_barrier_count, true>(s1.get_out_barriers());
+//    auto s2 = s1.map<s1.out_barrier_count, true>(s1.get_out_barriers());
 
 //    conv3::max_barrier_index i;
 //    size_t barrier_count = i(s2).get_value()+1;
@@ -154,7 +169,7 @@ void f2() {
 //
 //    creator.join();
 
-    b.run(s2);
+    b.run(s1);
 
     for(auto v: result) { std::cout << v << '\n'; }
 
@@ -181,23 +196,24 @@ int main() {
 
     auto start = std::chrono::system_clock::now();
 
-    std::vector<int> test_data({ 15, -2, 7, 160, 9, -15 });
-    auto f = [](int i) { return i*i*i; };
+//    std::vector<int> test_data({ 15, -2, 7, 160, 9, -15 });
+//    auto f = [](int i) { return i*i*i; };
 
-    bool result = prop_test_conv<std::vector<int>, int, decltype(f), 6>(test_data, f);
-    std::cout << result << '\n';
+//    bool result = prop_test_conv<std::vector<int>, int, decltype(f), 6>(test_data, f);
+//    std::cout << result << '\n';
 
-    result = prop_test_conv<std::vector<int>, int, decltype(f), 5>(test_data, f);
-    std::cout << result << '\n';
-    result = prop_test_conv<std::vector<int>, int, decltype(f), 4>(test_data, f);
-    std::cout << result << '\n';
-    result = prop_test_conv<std::vector<int>, int, decltype(f), 3>(test_data, f);
-    std::cout << result << '\n';
-    result = prop_test_conv<std::vector<int>, int, decltype(f), 2>(test_data, f);
-    std::cout << result << '\n';
+//    result = prop_test_conv<std::vector<int>, int, decltype(f), 5>(test_data, f);
+//    std::cout << result << '\n';
+//    result = prop_test_conv<std::vector<int>, int, decltype(f), 4>(test_data, f);
+//    std::cout << result << '\n';
+//    result = prop_test_conv<std::vector<int>, int, decltype(f), 3>(test_data, f);
+//    std::cout << result << '\n';
+//    result = prop_test_conv<std::vector<int>, int, decltype(f), 2>(test_data, f);
+//    std::cout << result << '\n';
 
     autocheck::check<std::vector<int>>([](std::vector<int>& input) {
-            return prop_test_conv<std::vector<int>, int, int(*)(int), 3>(input, [](int i) { return i;});
+            return prop_test_conv<std::vector<int>, int(*)(int), int(*)(int), int(*)(int,int), 3>
+            (input, [](int i) { return i+5;}, [](int i) { return i-7;}, [](int i, int j) { return i*j;});
         }, 300);
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now() - start);
@@ -205,7 +221,8 @@ int main() {
 
     start = std::chrono::system_clock::now();
     autocheck::check<std::vector<int>>([](std::vector<int>& input) {
-            return prop_test_conv<std::vector<int>, int, int(*)(int), 7>(input, [](int i) { return i%31;});
+            return prop_test_conv<std::vector<int>, int(*)(int), int(*)(int), int(*)(int,int), 3>
+            (input, [](int i) { return i%31;}, [](int i) { return i%13;}, [](int i, int j) { return i+j;});
         }, 300);
 
     duration = std::chrono::duration_cast<std::chrono::milliseconds>(

@@ -78,7 +78,7 @@ public:
     worker<handler, thread, count, is_producer>;
 
     template <size_t count, bool is_producer = false>
-    worker<handler, thread, count, is_producer> map(const barriers<count>& in_barriers)
+    worker<handler, thread, count, is_producer> map(const barriers<count>& in_barriers) const
     { return worker<handler, thread, count, is_producer>(h, in_barriers, out_barrier); }
 
     worker<handler, thread, 0, false>& shift(size_t new_barrier) { out_barrier += new_barrier; return *this; }
@@ -174,11 +174,13 @@ private:
 template<size_t length, typename sequence>
 template <typename workers_chain>
 void belt<length, sequence>::run(const workers_chain& s) {
-    barrier_values bar(max_barrier_index()(s).get_value()+1);
+    auto s2 = s.template map<s.out_barrier_count, true>(s.get_out_barriers());
+
+    barrier_values bar(max_barrier_index()(s2).get_value()+1);
 
     thread_creator<belt<length, sequence> > creator(*this, bar);
 
-    creator(s).join();
+    creator(s2).join();
 }
 
 } // namespace
