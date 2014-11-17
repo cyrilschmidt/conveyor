@@ -6,9 +6,8 @@
 #include <boost/mpl/vector_c.hpp>
 #include <boost/mpl/for_each.hpp>
 #include <autocheck/check.hpp>
-#include "conveyor.h"
-#include "conveyor2.h"
 #include "conveyor3.h"
+#include "type_map.h"
 
 int value = 10;
 
@@ -160,17 +159,19 @@ void f2() {
 } // namespace
 
 
+void test_type_map() {
+    conv3::type_map<conv3::thread_id<1>, int, conv3::empty_map> tm1(1, conv3::empty_map());
+    conv3::type_map<conv3::thread_id<5>, int, conv3::type_map<conv3::thread_id<1>, int, conv3::empty_map> > tm2(4, tm1);
+
+    std::cout << conv3::getter<conv3::thread_id<1> >::get(tm2) << '\n';
+    std::cout << conv3::getter<conv3::thread_id<5> >::get(tm2) << '\n';
+}
+
+
 int main() {
     std::cout << "Hello from autocheck-test.\n";
 
     conv3::f2();
-
-    boost::mpl::for_each<
-        typename conv::set_union<
-            boost::mpl::vector_c<int, 0, 7, 5, 3, 4>,
-            boost::mpl::vector_c<int, 1, 2, 3, 4, 5, 6>
-        >::type
-    > ( value_printer() );
 
     auto start = std::chrono::system_clock::now();
 
@@ -192,4 +193,7 @@ int main() {
         std::chrono::system_clock::now() - start);
     std::cout << "Elapsed time: " << duration.count() << "ms.\n";
 
+    test_type_map();
+
 }
+

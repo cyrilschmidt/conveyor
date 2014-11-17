@@ -1,25 +1,35 @@
 #ifndef TYPE_MAP_H
 #define TYPE_MAP_H
 
-namespace conv {
+#include <boost/mpl/map/map10.hpp>
+
+namespace conv3 {
 
 struct empty_map {
 };
 
-template <typename key, typename value, typename t>
-class type_map {
+template<typename> struct getter;
+
+template <typename key, typename value, typename tail>
+struct type_map : tail {
     typedef key key_type;
     typedef value value_type;
-    typedef t tail_type;
+    typedef tail tail_type;
 
+    type_map(const value& element_value, const tail& tail_value)
+        : tail(tail_value), element_value(element_value) {}
 
-
-private:
     value element_value;
-    t tail_value;
 };
 
-}
+template<typename key>
+struct getter {
+template<typename value, typename tail>
+static value get(const type_map<key,value,tail>& m) { return m.element_value; }
+};
+
+
+}  // namespace conv3
 
 #endif // TYPE_MAP_H
 
