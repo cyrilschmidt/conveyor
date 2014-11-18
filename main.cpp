@@ -160,11 +160,15 @@ void f2() {
 
 
 void test_type_map() {
-    conv3::type_map<conv3::thread_id<1>, int, conv3::empty_map> tm1(1, conv3::empty_map());
-    conv3::type_map<conv3::thread_id<5>, int, conv3::type_map<conv3::thread_id<1>, int, conv3::empty_map> > tm2(4, tm1);
+    conv3::empty_map m0;
+    auto m1 = conv3::inserter<conv3::thread_id<1>, int, decltype(m0)>::insert(3, m0);
+    auto m2 = conv3::inserter<conv3::thread_id<5>, int, decltype(m1)>::insert(6, m1);
+    auto m3 = conv3::inserter<conv3::thread_id<7>, int, decltype(m2)>::insert(12, m2);
+    auto m4 = conv3::inserter<conv3::thread_id<5>, int, decltype(m3)>::insert(18, m3);
 
-    std::cout << conv3::getter<conv3::thread_id<1> >::get(tm2) << '\n';
-    std::cout << conv3::getter<conv3::thread_id<5> >::get(tm2) << '\n';
+    std::cout << "1: " << conv3::getter<conv3::thread_id<1> >::get(m4) << '\n';
+    std::cout << "5: " << conv3::getter<conv3::thread_id<5> >::get(m4) << '\n';
+    std::cout << "7: " << conv3::getter<conv3::thread_id<7> >::get(m4) << '\n';
 }
 
 
