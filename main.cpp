@@ -1,28 +1,8 @@
 #include <iostream>
-#include <iterator>
-#include <algorithm>
-#include <thread>
-#include <vector>
-#include <boost/mpl/vector_c.hpp>
-#include <boost/mpl/for_each.hpp>
 #include <autocheck/check.hpp>
 #include "conveyor3.h"
 #include "type_map.h"
 
-int value = 10;
-
-template<typename conveyor_iterator>
-size_t writer(conveyor_iterator begin, conveyor_iterator end) {
-    *begin = --value;
-    return 1;
-}
-
-
-template<typename conveyor_iterator>
-size_t reader(conveyor_iterator begin, conveyor_iterator end) {
-    std::cout << "value =" << *begin << '\n';
-    return 1;
-}
 
 template<typename iterator, typename func1, typename func2, typename func3, size_t conv_len>
 auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> std::vector<decltype(f3(f1(*begin),f2(*begin)))> {
@@ -169,6 +149,9 @@ void test_type_map() {
     std::cout << "1: " << conv3::getter<conv3::thread_id<1> >::get(m4) << '\n';
     std::cout << "5: " << conv3::getter<conv3::thread_id<5> >::get(m4) << '\n';
     std::cout << "7: " << conv3::getter<conv3::thread_id<7> >::get(m4) << '\n';
+
+    std::cout << "has key 1: " << conv3::has_key<conv3::thread_id<1>, decltype(m4)>::type::value << '\n';
+    std::cout << "has key 2: " << conv3::has_key<conv3::thread_id<2>, decltype(m4)>::type::value << '\n';
 }
 
 

@@ -66,31 +66,23 @@ struct inserter<inserted_key, inserted_value, empty_map> {
 };
 
 
-
-
-
-
-
-/*
-
-    typename std::enable_if<std::is_same<inserted_key, key>::value, insert_result<inserted_key, inserted_value> >::type
-    insert(const inserted_value& inserted_element) const {
-        return type_map<inserted_key,inserted_value,tail>(inserted_element, *this);
-    }
-
-    template<typename inserted_key, typename inserted_value>
-    typename std::enable_if<boost::mpl::not_<std::is_same<inserted_key, key> >::value, insert_result<inserted_key, inserted_value> >::type
-    insert(const inserted_value& inserted_element) const {
-        return insert_result<inserted_key, inserted_value>(element_value,
-            static_cast<const tail&>(*this).template insert<inserted_key, inserted_value>(inserted_element));
-    }
-*/
-
-
 template<typename key>
 struct getter {
 template<typename value, typename tail>
 static value get(const type_map<key,value,tail>& m) { return m.element_value; }
+};
+
+template<typename key, typename map>
+struct has_key {
+typedef typename boost::mpl::if_<
+    std::is_same<key, typename map::key_type>,
+    boost::mpl::true_,
+    typename has_key<key, typename map::tail_type>::type>::type type;
+};
+
+template<typename key>
+struct has_key<key, empty_map> {
+typedef boost::mpl::false_ type;
 };
 
 
