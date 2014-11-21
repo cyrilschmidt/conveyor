@@ -5,6 +5,7 @@
 #include <thread>
 #include <deque>
 #include <iostream>
+#include <functional>
 #include <tuple>
 #include <boost/mpl/at.hpp>
 #include <memory>
@@ -105,6 +106,26 @@ index_type get_min_index(const barriers_type& barriers, const barrier_values_typ
     return result;
 }
 
+
+template<typename conveyor_type, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
+bool worker_func(conveyor_type& conveyor,
+                 barrier_values& barriers,
+                 const worker<handler, thread_id, in_barrier_count, is_producer>& w) {
+                index_type upper = get_min_index(w.get_in_barriers(), barriers);
+                if(is_producer)
+                    upper = conveyor.wrap_around(upper);
+                auto& out_barrier = barriers.value[w.get_out_barrier()];
+                index_type lower =  out_barrier.load(std::memory_order_relaxed);
+                if(lower < upper) {
+                    auto result = w.get_handler()(belt_iterator<conveyor_type>(conveyor, lower),
+                        belt_iterator<conveyor_type>(conveyor, upper));
+                    out_barrier.store(lower+std::get<0>(result), std::memory_order_release);
+                    return std::get<1>(result); // if the handler returns <_, false>, exit the thread
+                }
+                return true;
+}
+
+
 template <typename conveyor_type>
 class thread_creator {
 public:
@@ -117,21 +138,9 @@ public:
     auto operator()
         (const worker<handler, no_thread_id, in_barrier_count, is_producer>& w)
         -> decltype(*this) {
-        auto thread_func = [&]() {
-            while(true) {
-                index_type upper = get_min_index(w.get_in_barriers(), barriers);
-                if(is_producer)
-                    upper = conveyor.wrap_around(upper);
-                auto& out_barrier = barriers.value[w.get_out_barrier()];
-                index_type lower =  out_barrier.load(std::memory_order_relaxed);
-                if(lower < upper) {
-                    auto result = w.get_handler()(belt_iterator<conveyor_type>(conveyor, lower),
-                        belt_iterator<conveyor_type>(conveyor, upper));
-                    out_barrier.store(lower+std::get<0>(result), std::memory_order_release);
-                    if(!std::get<1>(result))
-                        break; // if the handler returns <_, false>, exit the thread
-                }
-            }
+        std::function<void()> thread_func = [&]() {
+            while(worker_func(conveyor, barriers, w))
+            ;
         };
         threads.push_back(std::thread(thread_func));
         return *this;
