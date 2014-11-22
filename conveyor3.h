@@ -9,6 +9,7 @@
 #include <tuple>
 #include <boost/mpl/at.hpp>
 #include <memory>
+#include <limits>
 
 #include "belt.h"
 #include "seq.h"
@@ -27,9 +28,11 @@ struct no_thread_id {
 struct barrier_values {
     const size_t size;
     const std::unique_ptr<std::atomic<index_type>[]> value;
+    std::atomic<index_type> stop;
     barrier_values(size_t size) : size(size), value(new std::atomic<index_type>[size]) {
         for(size_t i = 0; i < size; ++i)
             value[i] = 0;
+        stop = std::numeric_limits<index_type>::max();
     }
 };
 
@@ -107,22 +110,66 @@ index_type get_min_index(const barriers_type& barriers, const barrier_values_typ
 }
 
 
+template<typename conveyor_type, typename handler, typename thread_id, size_t in_barrier_count>
+bool worker_func_producer(conveyor_type& conveyor,
+                          barrier_values& barriers,
+                          const worker<handler, thread_id, in_barrier_count, true>& w,
+                          std::atomic<index_type>& out_barrier,
+                          index_type upper, index_type lower) {
+                        auto result = w.get_handler()(belt_iterator<conveyor_type>(conveyor, lower),
+                            belt_iterator<conveyor_type>(conveyor, upper));
+                        if(!std::get<1>(result)) // if the handler returns <_, false>, mark the end of the conveyor
+                            barriers.stop.store(lower+std::get<0>(result), std::memory_order_relaxed);
+                        out_barrier.store(lower+std::get<0>(result), std::memory_order_release);
+                        return std::get<1>(result); // if the handler returns <_, false>, exit the thread
+}
+
+template<typename conveyor_type, typename handler, typename thread_id, size_t in_barrier_count>
+bool worker_func_producer(conveyor_type& conveyor,
+                          barrier_values& barriers,
+                          const worker<handler, thread_id, in_barrier_count, false>& w,
+                          std::atomic<index_type>& out_barrier,
+                          index_type upper, index_type lower) {
+    return false;
+}
+
+template<typename conveyor_type, typename handler, typename thread_id, size_t in_barrier_count>
+void worker_func_consumer(conveyor_type& conveyor,
+                          barrier_values& barriers,
+                          const worker<handler, thread_id, in_barrier_count, false>& w,
+                          std::atomic<index_type>& out_barrier,
+                          index_type upper, index_type lower) {
+                        auto result = w.get_handler()(belt_iterator<conveyor_type>(conveyor, lower),
+                            belt_iterator<conveyor_type>(conveyor, upper));
+                        out_barrier.store(lower+result, std::memory_order_release);
+}
+
+template<typename conveyor_type, typename handler, typename thread_id, size_t in_barrier_count>
+void worker_func_consumer(conveyor_type& conveyor,
+                          barrier_values& barriers,
+                          const worker<handler, thread_id, in_barrier_count, true>& w,
+                          std::atomic<index_type>& out_barrier,
+                          index_type upper, index_type lower) {}
+
 template<typename conveyor_type, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
 bool worker_func(conveyor_type& conveyor,
                  barrier_values& barriers,
                  const worker<handler, thread_id, in_barrier_count, is_producer>& w) {
+                auto& out_barrier = barriers.value[w.get_out_barrier()];
                 index_type upper = get_min_index(w.get_in_barriers(), barriers);
                 if(is_producer)
                     upper = conveyor.wrap_around(upper);
-                auto& out_barrier = barriers.value[w.get_out_barrier()];
                 index_type lower =  out_barrier.load(std::memory_order_relaxed);
                 if(lower < upper) {
-                    auto result = w.get_handler()(belt_iterator<conveyor_type>(conveyor, lower),
-                        belt_iterator<conveyor_type>(conveyor, upper));
-                    out_barrier.store(lower+std::get<0>(result), std::memory_order_release);
-                    return std::get<1>(result); // if the handler returns <_, false>, exit the thread
+                    if(is_producer) {
+                        return worker_func_producer(conveyor, barriers, w, out_barrier, upper, lower);
+                    } else {
+                        worker_func_consumer(conveyor, barriers, w, out_barrier, upper, lower);
+                    }
                 }
-                return true;
+                index_type stop = barriers.stop.load(std::memory_order_acquire),
+                           done = out_barrier.load(std::memory_order_acquire);
+                return done < stop;
 }
 
 
@@ -157,6 +204,24 @@ private:
     conveyor_type& conveyor;
     barrier_values& barriers;
     std::deque<std::thread> threads;
+};
+
+
+template<typename conveyor_type, typename worker_type, typename prev>
+class thread_with_id_creator {
+public:
+    thread_with_id_creator(const worker_type& w, prev& p) : conveyor(p.conveyor), barriers(p.barriers), w(w) {}
+    typedef thread_with_id_creator<conveyor_type, worker_type, prev> type;
+    template <typename next_worker>
+    thread_with_id_creator<conveyor_type, next_worker, type> operator()
+        (const next_worker& nw) {
+        return thread_with_id_creator(nw, *this);
+    }
+
+private:
+    conveyor_type& conveyor;
+    barrier_values& barriers;
+    const worker_type& w;
 };
 
 class max_barrier_index {

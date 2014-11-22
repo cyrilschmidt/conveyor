@@ -17,36 +17,29 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
     std::vector<result_type> result;
 
     auto w1 = conv3::create_worker([&](iter i1, iter i2){
-        bool go_on = i1->template get<1>() = begin != end;
+        bool go_on = begin != end;
         if(go_on) {
             i1->template get<0>() = *begin;
             ++begin;
-        }
-        return std::make_tuple(1, go_on);
+            return std::make_tuple(1, go_on);
+        } else
+            return std::make_tuple(0, go_on);
+
     });
 
     auto w2 = conv3::create_worker([&](iter i1, iter i2){
-        bool go_on = i1->template get<1>();
-        if(go_on) {
-            i1->template get<2>() = f1(i1->template get<0>());
-        }
-        return std::make_tuple(1, go_on);
+        i1->template get<2>() = f1(i1->template get<0>());
+        return 1;
     });
 
     auto w3 = conv3::create_worker([&](iter i1, iter i2){
-        bool go_on = i1->template get<1>();
-        if(go_on) {
-            i1->template get<3>() = f2(i1->template get<0>());
-        }
-        return std::make_tuple(1, go_on);
+        i1->template get<3>() = f2(i1->template get<0>());
+        return 1;
     });
 
     auto w4 = conv3::create_worker([&](iter i1, iter i2){
-        bool go_on = i1->template get<1>();
-        if(go_on) {
-            result.push_back(f3(i1->template get<2>(),i1->template get<3>()));
-        }
-        return std::make_tuple(1, go_on);
+        result.push_back(f3(i1->template get<2>(),i1->template get<3>()));
+        return 1;
     });
 
 //    auto s1 = conv3::create_seq(w1, create_seq(create_par(w2,w3), w4));
@@ -85,7 +78,7 @@ struct value_printer
     }
 };
 
-
+/*
 namespace conv3 {
 void f2() {
     typedef belt<10, boost::mpl::vector<int, int, int> > conv_belt;
@@ -137,7 +130,7 @@ void f2() {
 
 }
 } // namespace
-
+*/
 
 void test_type_map() {
     conv3::empty_map m0;
@@ -158,7 +151,7 @@ void test_type_map() {
 int main() {
     std::cout << "Hello from autocheck-test.\n";
 
-    conv3::f2();
+//    conv3::f2();
 
     auto start = std::chrono::system_clock::now();
 
