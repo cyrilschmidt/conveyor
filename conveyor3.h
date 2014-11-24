@@ -15,6 +15,7 @@
 #include "seq.h"
 #include "par.h"
 #include "worker.h"
+#include "type_map.h"
 
 namespace conv3 {
 
@@ -151,12 +152,48 @@ private:
 };
 
 
+template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
+struct map_inserter {
+    typedef worker<handler, thread_id, in_barrier_count, is_producer> worker_type;
+    typedef typename boost::mpl::if_<
+        typename has_key<thread_id, type_map>::type,
+
+        typename type_map::template insert_result<thread_id,
+                                             thread_with_id_func<conveyor_type,
+                                                                 worker_type,
+                                                                 typename type_map::template get_result<thread_id>
+                                                                >
+                                            >,
+
+        typename type_map::template insert_result<thread_id,
+                                                  thread_with_id_func<conveyor_type,
+                                                                      worker_type,
+                                                                      empty_thread_func
+                                                                     >
+                                                 >
+                                     >::type result_type;
+
+};
+
 template <typename conveyor_type, typename map_type>
 class thread_with_id_creator {
 public:
     thread_with_id_creator(conveyor_type& conveyor,
         barrier_values& barriers) : conveyor(conveyor), barriers(barriers) {}
     void join() { for (auto& t: threads) t.join(); }
+
+    typedef thread_with_id_creator<conveyor_type, map_type> type;
+
+//    template<typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
+//        using insert_result = typename
+//        boost::mpl::if_<std::is_same<thread_id, no_thread_id>,
+//                        type,
+//                        type_map<key,
+//                                 value,
+//                                 typename tail::template insert_result<no_thread_id, inserted_value>
+//                                >
+//                       >::type;
+
 
     template <typename handler, size_t in_barrier_count, bool is_producer>
     auto operator()

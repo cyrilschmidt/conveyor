@@ -20,6 +20,13 @@ struct type_map : tail {
 
     value element_value;
 
+    template<typename get_key> using get_result = typename
+        boost::mpl::if_<std::is_same<get_key, key>,
+                        value_type,
+                        typename tail::template get_result<get_key>
+                       >::type;
+
+
     template<typename inserted_key, typename inserted_value> using insert_result = typename
         boost::mpl::if_<std::is_same<inserted_key, key>,
                         type_map<key, inserted_value, tail>,
@@ -30,6 +37,7 @@ struct type_map : tail {
                        >::type;
 
 };
+
 
 template<typename inserted_key, typename inserted_value, typename map>
 struct inserter {
@@ -49,8 +57,11 @@ struct inserter<inserted_key, inserted_value, type_map<inserted_key, value, tail
 };
 
 struct empty_map {
+    template<typename key> using get_result = void;
+
     template<typename inserted_key, typename inserted_value> using insert_result =
         type_map<inserted_key, inserted_value, empty_map>;
+
     template<typename inserted_key, typename inserted_value>
     type_map<inserted_key, inserted_value, empty_map> insert(const inserted_value& inserted_element) const {
         return type_map<inserted_key, inserted_value, empty_map>(inserted_element, *this);
