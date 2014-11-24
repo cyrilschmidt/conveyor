@@ -126,7 +126,10 @@ private:
     std::deque<std::thread> threads;
 };
 
+template<typename conveyor_type>
 struct empty_thread_func {
+    empty_thread_func(conveyor_type& conveyor) : conveyor(conveyor) {}
+    conveyor_type& conveyor;
     bool thread_func() { return false; }
 };
 
@@ -145,7 +148,7 @@ public:
         bool this_result = worker_func(conveyor, barriers, w);
         return prev_result || this_result;
     }
-private:
+
     conveyor_type& conveyor;
     barrier_values& barriers;
     const worker_type& w;
@@ -168,10 +171,23 @@ struct map_inserter {
         typename type_map::template insert_result<thread_id,
                                                   thread_with_id_func<conveyor_type,
                                                                       worker_type,
-                                                                      empty_thread_func
+                                                                      empty_thread_func<conveyor_type>
                                                                      >
                                                  >
                                      >::type result_type;
+
+    std::enable_if<has_key<thread_id, type_map>::type::value,
+        result_type> insert(conveyor_type& conveyor, const type_map& tm, const worker_type& w) {
+        auto old_value = getter<thread_id>::get(tm);
+        return inserter<thread_id,
+                        thread_with_id_func<conveyor_type,
+                                            worker_type,
+                                            typename type_map::template get_result<thread_id>
+                                           >,
+                        type_map>::insert(thread_with_id_func<conveyor_type,
+                                            worker_type,
+                                            typename type_map::template get_result<thread_id> >(w, old_value), tm);
+    }
 
 };
 
