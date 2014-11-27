@@ -155,29 +155,21 @@ public:
 };
 
 
-template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
-struct map_inserter {
-    typedef worker<handler, thread_id, in_barrier_count, is_producer> worker_type;
-    typedef typename boost::mpl::if_<
-        typename has_key<thread_id, type_map>::type,
+template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer, bool has_key>
+struct map_inserter_impl;
 
-        typename type_map::template insert_result<thread_id,
+template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
+struct map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier_count, is_producer, true>
+ {
+    typedef worker<handler, thread_id, in_barrier_count, is_producer> worker_type;
+    typedef typename type_map::template insert_result<thread_id,
                                              thread_with_id_func<conveyor_type,
                                                                  worker_type,
                                                                  typename type_map::template get_result<thread_id>
                                                                 >
-                                            >,
+                                            > result_type;
 
-        typename type_map::template insert_result<thread_id,
-                                                  thread_with_id_func<conveyor_type,
-                                                                      worker_type,
-                                                                      empty_thread_func<conveyor_type>
-                                                                     >
-                                                 >
-                                     >::type result_type;
-
-    std::enable_if<has_key<thread_id, type_map>::type::value,
-        result_type> insert(conveyor_type& conveyor, const type_map& tm, const worker_type& w) {
+    result_type insert(conveyor_type& conveyor, const type_map& tm, const worker_type& w) {
         auto old_value = getter<thread_id>::get(tm);
         return inserter<thread_id,
                         thread_with_id_func<conveyor_type,
@@ -189,7 +181,35 @@ struct map_inserter {
                                             typename type_map::template get_result<thread_id> >(w, old_value), tm);
     }
 
+
 };
+
+template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
+struct map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier_count, is_producer, false>
+ {
+    typedef worker<handler, thread_id, in_barrier_count, is_producer> worker_type;
+    typedef typename type_map::template insert_result<thread_id,
+                                                  thread_with_id_func<conveyor_type,
+                                                                      worker_type,
+                                                                      empty_thread_func<conveyor_type>
+                                                                      >
+                                                     > result_type;
+    result_type insert(conveyor_type& conveyor, const type_map& tm, const worker_type& w) {
+        return inserter<thread_id,
+                        thread_with_id_func<conveyor_type,
+                                            worker_type,
+                                            typename type_map::template get_result<thread_id>
+                                           >,
+                        type_map>::insert(thread_with_id_func<conveyor_type,
+                                            worker_type,
+                                            empty_thread_func<conveyor_type> >(w, empty_thread_func<conveyor_type>()), tm);
+    }
+
+};
+
+template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
+struct map_inserter : map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier_count, is_producer, has_key<thread_id, type_map>::value>
+{};
 
 template <typename conveyor_type, typename map_type>
 class thread_with_id_creator {
