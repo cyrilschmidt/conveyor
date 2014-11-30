@@ -227,20 +227,23 @@ public:
 //    void join() { for (auto& t: threads) t.join(); }
 
     typedef thread_with_id_creator<conveyor_type, map_type> type;
-    template<typename handler, typename thread_id, size_t in_barrier_count, bool is_producer> using result_type =
-        typename map_inserter<conveyor_type, map_type, handler, thread_id, in_barrier_count, is_producer>::result_type;
+    template<typename handler, size_t id, size_t in_barrier_count, bool is_producer> using inserted_type =
+        typename map_inserter<conveyor_type, map_type, handler, thread_id<id>, in_barrier_count, is_producer>::result_type;
 
-    template <typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
-    thread_with_id_creator<conveyor_type,
-                                  result_type<handler, thread_id, in_barrier_count, is_producer> > operator()
-        (const worker<handler, thread_id, in_barrier_count, is_producer>& w) {
+    template <typename handler, size_t id, size_t in_barrier_count, bool is_producer> using result_type =
+        thread_with_id_creator<conveyor_type,
+                              inserted_type<handler, id, in_barrier_count, is_producer> >;
+
+    template <typename handler, size_t id, size_t in_barrier_count, bool is_producer>
+    result_type<handler, id, in_barrier_count, is_producer> operator()
+        (const worker<handler, thread_id<id>, in_barrier_count, is_producer>& w) {
         return thread_with_id_creator<conveyor_type,
-                                      result_type<handler, thread_id, in_barrier_count, is_producer> >
+                                      result_type<handler, id, in_barrier_count, is_producer> >
                                               (conveyor, barriers,
                                                map_inserter<conveyor_type,
                                                             map_type,
                                                             handler,
-                                                            thread_id,
+                                                            thread_id<id>,
                                                             in_barrier_count,
                                                             is_producer>::insert(conveyor, thread_map, w));
     }
@@ -251,8 +254,14 @@ public:
         -> decltype(*this) {
         return *this;
     }
+
+    template <typename left, typename right>
+    auto operator() (const seq<left, right>& s) -> decltype(s.apply(*this)) { return s.apply(*this); }
+
+    template <typename top, typename bottom>
+    auto operator() (const par<top, bottom>& p) -> decltype(p.apply(*this)) { return p.apply(*this); }
+
 private:
-    thread_with_id_creator(const thread_with_id_creator<conveyor_type, map_type>&);
     conveyor_type& conveyor;
     barrier_values& barriers;
     map_type thread_map;
@@ -290,6 +299,19 @@ void belt<length, sequence>::run(const workers_chain& s) {
     thread_creator<belt<length, sequence> > creator(*this, bar);
 
     creator(s2).join();
+}
+
+void f3() {
+    typedef boost::mpl::vector<> sequence;
+    const size_t length = 10;
+    belt<length,sequence> b;
+    typedef belt_iterator<belt<10,sequence> > iter;
+    auto w3 = create_worker([&](iter i1, iter i2){
+        return 0;
+    });
+    barrier_values bar(1);
+    thread_with_id_creator<belt<length, sequence>, empty_map> twic(b, bar, empty_map());
+    auto t2 = twic(w3);
 }
 
 } // namespace
