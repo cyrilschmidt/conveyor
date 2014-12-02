@@ -72,6 +72,9 @@ private:
 template<typename handler>
 worker<handler> create_worker(handler h) { return worker<handler>(h); }
 
+template<size_t id, typename handler>
+worker<handler, thread_id<id> > create_worker(handler h) { return worker<handler, thread_id<id> >(h); }
+
 
 } // namespace conv3
 
