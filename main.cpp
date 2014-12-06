@@ -20,7 +20,7 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
     conv_belt b;
     std::vector<result_type> result;
 
-    auto w1 = conv3::create_worker([&](iter i1, iter i2){
+    auto w1 = conv3::create_worker<1>([&](iter i1, iter i2){
         bool go_on = begin != end;
         if(go_on) {
             i1->template get<0>() = *begin;
@@ -41,24 +41,24 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
         return 1;
     });
 
-    auto w4 = conv3::create_worker([&](iter i1, iter i2){
+    auto w4 = conv3::create_worker<1>([&](iter i1, iter i2){
         result.push_back(f3(i1->template get<2>(),i1->template get<3>()));
         return 1;
     });
 
-    auto w5 = conv3::create_worker<1>([](iter i1, iter i2){
-        tli = 1;
-        return 1;
-    });
-
-    auto w6 = conv3::create_worker<1>([](iter i1, iter i2){
-        if(tli != 1)
-            std::cout << "error: tli=" << tli << ", expected 1\n";
-        return 1;
-    });
+//    auto w5 = conv3::create_worker<1>([](iter i1, iter i2){
+//        tli = 1;
+//        return 1;
+//    });
+//
+//    auto w6 = conv3::create_worker<1>([](iter i1, iter i2){
+//        if(tli != 1)
+//            std::cout << "error: tli=" << tli << ", expected 1\n";
+//        return 1;
+//    });
 
 //    auto s1 = conv3::create_seq(w1, create_seq(create_par(w2,w3), w4));
-    auto s1 = w1 >> (w2 + w3) >> w4 >> w5 >> w6;
+    auto s1 = w1 >> (w2 + w3) >> w4;// >> w5 >> w6;
 
     b.run(s1);
 
