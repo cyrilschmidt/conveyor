@@ -294,8 +294,8 @@ class max_barrier_index {
 public:
     max_barrier_index() : value(0) {}
 
-    template <typename handler, size_t in_barrier_count, bool is_producer>
-    max_barrier_index& operator() (const worker<handler, no_thread_id, in_barrier_count, is_producer>& w) {
+    template <typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
+    max_barrier_index& operator() (const worker<handler, thread_id, in_barrier_count, is_producer>& w) {
         value = std::max(value, w.get_out_barrier());
         return *this;
     }
@@ -320,21 +320,13 @@ void belt<length, sequence>::run(const workers_chain& s) {
 
     thread_creator<belt<length, sequence> > creator(*this, bar);
 
+    thread_with_id_creator<belt<length, sequence>, empty_map> twic(*this, bar, empty_map());
+
+    auto t2 = twic(s);
+
     creator(s2).join();
 }
 
-void f3() {
-    typedef boost::mpl::vector<> sequence;
-    const size_t length = 10;
-    belt<length,sequence> b;
-    typedef belt_iterator<belt<10,sequence> > iter;
-    auto w3 = create_worker<3>([&](iter i1, iter i2){
-        return 0;
-    });
-    barrier_values bar(1);
-    thread_with_id_creator<belt<length, sequence>, empty_map> twic(b, bar, empty_map());
-    auto t2 = twic(w3);
-}
 
 } // namespace
 
