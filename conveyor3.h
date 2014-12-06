@@ -244,7 +244,7 @@ struct map_inserter : map_inserter_impl<conveyor_type, type_map, handler, thread
 
 template <typename iter>
 void create_thread(iter iterator, std::deque<std::thread>& threads) {
-        auto worker = *iterator;
+        typename iter::value_type& worker = *iterator;
         std::function<void()> thread_func = [&]() {
             while(worker.thread_func())
             ;
@@ -268,10 +268,12 @@ public:
         const map_type& thread_map) : conveyor(conveyor), barriers(barriers), thread_map(thread_map) {}
 
     void join() {
-        std::deque<std::thread> threads;
+        for (auto& t: threads) t.join();
+    }
+
+    void create_threads() {
         auto iterator = begin(thread_map);
         create_thread(iterator, threads);
-        for (auto& t: threads) t.join();
     }
 
     typedef thread_with_id_creator<conveyor_type, map_type> type;
@@ -312,6 +314,7 @@ private:
     conveyor_type& conveyor;
     barrier_values& barriers;
     map_type thread_map;
+    std::deque<std::thread> threads;
 };
 
 
@@ -347,9 +350,12 @@ void belt<length, sequence>::run(const workers_chain& s) {
 
     thread_with_id_creator<belt<length, sequence>, empty_map> twic(*this, bar, empty_map());
 
-    twic(s2).join();
+    auto t2 = twic(s2);
+    t2.create_threads();
 
     creator(s2).join();
+    t2.join();
+
 }
 
 

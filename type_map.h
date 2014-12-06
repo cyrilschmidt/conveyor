@@ -105,6 +105,7 @@ struct map_iterator {
 template<typename key, typename value, typename tail>
 struct map_iterator<type_map<key, value, tail> >{
     map_iterator(type_map<key, value, tail>& map) : map(map) {}
+    typedef value value_type;
     value& operator *() { return map.element_value; }
     const value& operator *() const { return map.element_value; }
 
