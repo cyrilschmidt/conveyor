@@ -96,6 +96,27 @@ struct has_key<key, empty_map> {
 typedef boost::mpl::false_ type;
 };
 
+// Iterators
+template<typename map>
+struct map_iterator {
+    map_iterator(map&) {}
+};
+
+template<typename key, typename value, typename tail>
+struct map_iterator<type_map<key, value, tail> >{
+    map_iterator(type_map<key, value, tail>& map) : map(map) {}
+    value& operator *() { return map.element_value; }
+    const value& operator *() const { return map.element_value; }
+
+    map_iterator<tail> operator ++ () { return map_iterator<tail>(map); }
+private:
+    type_map<key, value, tail>& map;
+};
+
+template<typename map>
+map_iterator<map> begin(map& m) { return map_iterator<map>(m); }
+
+map_iterator<empty_map> end(empty_map& m) { return map_iterator<empty_map>(m); }
 
 }  // namespace conv3
 

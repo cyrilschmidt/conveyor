@@ -241,13 +241,38 @@ template<typename conveyor_type, typename type_map, typename handler, typename t
 struct map_inserter : map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier_count, is_producer, has_key<thread_id, type_map>::type::value>
 {};
 
+
+template <typename iter>
+void create_thread(iter iterator, std::deque<std::thread>& threads) {
+        auto worker = *iterator;
+        std::function<void()> thread_func = [&]() {
+            while(worker.thread_func())
+            ;
+        };
+        threads.push_back(std::thread(thread_func));
+        create_thread(++iterator, threads);
+}
+
+template <>
+void create_thread<map_iterator<empty_map> >(map_iterator<empty_map> iterator,
+    std::deque<std::thread>& threads) {
+}
+
+
+
 template <typename conveyor_type, typename map_type>
 class thread_with_id_creator {
 public:
     thread_with_id_creator(conveyor_type& conveyor,
         barrier_values& barriers,
         const map_type& thread_map) : conveyor(conveyor), barriers(barriers), thread_map(thread_map) {}
-//    void join() { for (auto& t: threads) t.join(); }
+
+    void join() {
+        std::deque<std::thread> threads;
+        auto iterator = begin(thread_map);
+        create_thread(iterator, threads);
+        for (auto& t: threads) t.join();
+    }
 
     typedef thread_with_id_creator<conveyor_type, map_type> type;
     template<typename handler, size_t id, size_t in_barrier_count, bool is_producer> using inserted_type =
@@ -322,7 +347,7 @@ void belt<length, sequence>::run(const workers_chain& s) {
 
     thread_with_id_creator<belt<length, sequence>, empty_map> twic(*this, bar, empty_map());
 
-    auto t2 = twic(s);
+    twic(s2).join();
 
     creator(s2).join();
 }
