@@ -36,15 +36,15 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
         return 1;
     });
 
-    auto w3 = conv3::create_worker([&](iter i1, iter i2){
-        i1->template get<3>() = f2(i1->template get<0>());
-        return 1;
-    });
-
-    auto w4 = conv3::create_worker([&](iter i1, iter i2){
-        result.push_back(f3(i1->template get<2>(),i1->template get<3>()));
-        return 1;
-    });
+//    auto w3 = conv3::create_worker([&](iter i1, iter i2){
+//        i1->template get<3>() = f2(i1->template get<0>());
+//        return 1;
+//    });
+//
+//    auto w4 = conv3::create_worker([&](iter i1, iter i2){
+//        result.push_back(f3(i1->template get<2>(),i1->template get<3>()));
+//        return 1;
+//    });
 
 //    auto w5 = conv3::create_worker<1>([](iter i1, iter i2){
 //        tli = 1;
@@ -58,13 +58,15 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
 //    });
 
 //    auto s1 = conv3::create_seq(w1, create_seq(create_par(w2,w3), w4));
-    auto s1 = w1 >> (w2 + w3) >> w4;// >> w5 >> w6;
+//    auto s1 = w1 >> (w2 + w3) >> w4;// >> w5 >> w6;
+    auto s1 = w1 >> w2;// >> w5 >> w6;
 
     std::cout
-        << "w1=" << &w1
-        << ", w2" << &w2
-        << ", w3" << &w3
-        << ", w4" << &w4
+        << "\nmain:"
+        << "\nw1=" << &w1
+        << "\nw2=" << &w2
+//        << "\nw3=" << &w3
+//        << "\nw4=" << &w4
         << '\n';
 
     b.run(s1);
@@ -100,59 +102,6 @@ struct value_printer
     }
 };
 
-/*
-namespace conv3 {
-void f2() {
-    typedef belt<10, boost::mpl::vector<int, int, int> > conv_belt;
-    typedef belt_iterator<conv_belt> iter;
-    conv_belt b;
-    int result[10];
-    int result_index = 0;
-
-    auto w1 = create_worker([](iter i1, iter i2){
-        static int initial_value = 0;
-        iter i = i1;
-        for(; i < i2 && initial_value < 10; ++i, ++initial_value) {
-            i->get<0>() = initial_value;
-        }
-        return std::make_tuple(i - i1, initial_value < 10);
-    });
-
-    auto w2 = create_worker([](iter i1, iter i2){
-        iter i = i1;
-        bool go_on = true;
-        for(; i < i2; ++i) {
-            i->get<1>() = i->get<0>()+5;
-            go_on = (i->get<1>() < 14);
-        }
-        return std::make_tuple(i - i1, go_on);
-    });
-
-    auto w3 = create_worker([&](iter i1, iter i2){
-        iter i = i1;
-        bool go_on = true;
-        for(; i < i2; ++i) {
-            go_on = (i->get<1>() < 14);
-            i->get<2>() = i->get<1>()*i->get<1>();
-            result[result_index++] = i->get<2>();
-        }
-        return std::make_tuple(i - i1, go_on);
-    });
-
-    auto s1 = create_seq(w1, create_seq(w2,w3));
-
-    b.run(s1);
-
-    for(auto v: result) { std::cout << v << '\n'; }
-
-    for(size_t i = 0; i<10; ++i) {
-        iter it(b, i);
-        std::cout << "0: " << it->get<0>() << ", 1: " << it->get<1>() << ", 2: " << it->get<2>() << '\n';
-    }
-
-}
-} // namespace
-*/
 
 void test_type_map() {
     conv3::empty_map m0;
