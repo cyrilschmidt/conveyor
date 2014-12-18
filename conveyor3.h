@@ -95,11 +95,9 @@ struct empty_thread_func {
 };
 
 template<typename worker_type, typename prev>
-class thread_with_id_func : prev {
+class thread_with_id_func : protected prev {
 public:
-    thread_with_id_func(const worker_type& w, const prev& p) : prev(p), w(w) {
-        std::cout << "thread_with_id_func(): this=" << this << ", prev=" << &p << ", worker=" << &w << '\n';
-    }
+    thread_with_id_func(const worker_type& w, const prev& p) : prev(p), w(w) {}
     typedef thread_with_id_func<worker_type, prev> type;
     template <typename next_worker>
     thread_with_id_func<next_worker, type> operator()
@@ -107,7 +105,6 @@ public:
         return thread_with_id_func(nw, *this);
     }
     bool thread_func() {
-        std::cout << "thread_with_id_func::thread_func(): this=" << this << ", prev=" << (prev*)this << ", worker=" << &w << '\n';
         // Avoid short-circuit evaluation
         bool prev_result = prev::thread_func();
         bool this_result = worker_func(*prev::conveyor, *prev::barriers, w);
@@ -218,10 +215,7 @@ public:
     thread_with_id_creator(conveyor_type* conveyor,
         barrier_values* barriers,
         const map_type& thread_map,
-        const std::deque<std::function<void()> >& thread_funcs) : conveyor(conveyor), barriers(barriers), thread_map(thread_map), thread_funcs(thread_funcs) {
-        std::cout << "\nthread_with_id_creator():\nthis=" << this << "\nconveyor=" << &this->conveyor << "\nbarriers=" << &this->barriers
-        << "\nthread_map=" << &this->thread_map << "\nthread_funcs=" << &this->thread_funcs << "\nend=" << this+1 << '\n';
-        }
+        const std::deque<std::function<void()> >& thread_funcs) : conveyor(conveyor), barriers(barriers), thread_map(thread_map), thread_funcs(thread_funcs) {}
 
     void join() {
         std::deque<std::thread> threads;

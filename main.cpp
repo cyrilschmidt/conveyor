@@ -3,9 +3,9 @@
 #include "conveyor3.h"
 #include "type_map.h"
 
-//namespace {
-//    thread_local int tli = 0;
-//}
+namespace {
+    thread_local int tli = 0;
+}
 
 
 template<typename iterator, typename func1, typename func2, typename func3, size_t conv_len>
@@ -46,20 +46,20 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
         return 1;
     });
 
-//    auto w5 = conv3::create_worker<1>([](iter i1, iter i2){
-//        tli = 1;
-//        return 1;
-//    });
-//
-//    auto w6 = conv3::create_worker<1>([](iter i1, iter i2){
-//        if(tli != 1)
-//            std::cout << "error: tli=" << tli << ", expected 1\n";
-//        return 1;
-//    });
+    auto w5 = conv3::create_worker<1>([](iter i1, iter i2){
+        tli = 1;
+        return 1;
+    });
+
+    auto w6 = conv3::create_worker<1>([](iter i1, iter i2){
+        if(tli != 1)
+            std::cout << "error: tli=" << tli << ", expected 1\n";
+        return 1;
+    });
 
 //    auto s1 = conv3::create_seq(w1, create_seq(create_par(w2,w3), w4));
-    //auto s1 = w1 >> (w2 + w3) >> w4;// >> w5 >> w6;
-    auto s1 = w1 >> w2;
+    auto s1 = w1 >> (w2 + w3) >> w4 >> w5 >> w6;
+    //auto s1 = w1 >> w2;
 
     b.run(s1);
 
