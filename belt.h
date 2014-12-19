@@ -64,7 +64,7 @@ public:
     index_type wrap_around(index_type index) const { return index+length; }
     template <typename workers_chain>
     void run(const workers_chain&);
-private:
+
     typedef typename boost::mpl::transform<sequence, typename impl::add_extent<length> >::type array_sequence;
     typename impl::tuple_maker<array_sequence>::type data;
     friend class belt_iter_impl<belt<length, sequence> >;
@@ -77,13 +77,9 @@ int operator - (const belt_iter_impl<belt_type>& lhs,
 template <size_t length, typename sequence>
 class belt_iter_impl<belt<length, sequence> > {
 public:
+    typedef belt_iter_impl<belt<length, sequence> > type;
     belt_iter_impl(belt<length, sequence>* target, index_type index) : target(target), index(index) {}
-    template<size_t value_index>
-    typename boost::mpl::at<sequence, boost::mpl::int_<value_index> >::type &
-        get() { return impl::getter<value_index>::get(target->data)[index%length]; }
-    template<size_t value_index>
-    typename boost::mpl::at<sequence, boost::mpl::int_<value_index> >::type const&
-        get() const { return target->data.get<value_index>[index]; }
+
     belt_iter_impl<belt<length, sequence> >& swap(belt_iter_impl<belt<length, sequence> >& other) {
         std::swap(target, other.target);
         std::swap(index, other.index);
@@ -95,12 +91,17 @@ public:
         return *this;
     }
     bool operator < (const belt_iter_impl<belt<length, sequence> >& other) const { return index < other.index; }
-private:
+
     belt<length, sequence>* target;
     index_type index;
     friend int operator - <>(const belt_iter_impl<belt<length, sequence> >& lhs,
                            const belt_iter_impl<belt<length, sequence> >& rhs);
+
 };
+
+template<size_t value_index, size_t length, typename sequence>
+typename boost::mpl::at<sequence, boost::mpl::int_<value_index> >::type &
+    get(belt_iter_impl<belt<length, sequence> >& iter) { return impl::getter<value_index>::get(iter.target->data)[iter.index%length]; }
 
 template <typename belt_type>
 int operator - (const belt_iter_impl<belt_type>& lhs,

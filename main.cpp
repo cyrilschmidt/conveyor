@@ -7,6 +7,7 @@ namespace {
     thread_local int tli = 0;
 }
 
+using conv3::get;
 
 template<typename iterator, typename func1, typename func2, typename func3, size_t conv_len>
 auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> std::vector<decltype(f3(f1(*begin),f2(*begin)))> {
@@ -23,7 +24,7 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
     auto w1 = conv3::create_worker<1>([&](iter i1, iter i2){
         bool go_on = begin != end;
         if(go_on) {
-            i1->template get<0>() = *begin;
+            conv3::get<0>(*i1) = *begin;
             ++begin;
             return std::make_tuple(1, go_on);
         } else
@@ -32,17 +33,17 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
     });
 
     auto w2 = conv3::create_worker([&](iter i1, iter i2){
-        i1->template get<2>() = f1(i1->template get<0>());
+        get<2>(*i1) = f1(get<0>(*i1));
         return 1;
     });
 
     auto w3 = conv3::create_worker([&](iter i1, iter i2){
-        i1->template get<3>() = f2(i1->template get<0>());
+        get<3>(*i1) = f2(get<0>(*i1));
         return 1;
     });
 
     auto w4 = conv3::create_worker([&](iter i1, iter i2){
-        result.push_back(f3(i1->template get<2>(),i1->template get<3>()));
+        result.push_back(f3(get<2>(*i1),get<3>(*i1)));
         return 1;
     });
 
