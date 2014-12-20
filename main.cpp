@@ -103,9 +103,9 @@ void test_type_map() {
     auto m3 = conv3::inserter<conv3::thread_id<7>, int, decltype(m2)>::insert(12, m2);
     auto m4 = conv3::inserter<conv3::thread_id<5>, int, decltype(m3)>::insert(18, m3);
 
-    std::cout << "1: " << conv3::getter<conv3::thread_id<1> >::get(m4) << '\n';
-    std::cout << "5: " << conv3::getter<conv3::thread_id<5> >::get(m4) << '\n';
-    std::cout << "7: " << conv3::getter<conv3::thread_id<7> >::get(m4) << '\n';
+    std::cout << "1: " << conv3::at<conv3::thread_id<1> >::get(m4) << '\n';
+    std::cout << "5: " << conv3::at<conv3::thread_id<5> >::get(m4) << '\n';
+    std::cout << "7: " << conv3::at<conv3::thread_id<7> >::get(m4) << '\n';
 
     std::cout << "has key 1: " << conv3::has_key<conv3::thread_id<1>, decltype(m4)>::type::value << '\n';
     std::cout << "has key 2: " << conv3::has_key<conv3::thread_id<2>, decltype(m4)>::type::value << '\n';

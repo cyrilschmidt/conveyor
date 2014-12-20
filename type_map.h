@@ -78,9 +78,9 @@ struct inserter<inserted_key, inserted_value, empty_map> {
 
 
 template<typename key>
-struct getter {
+struct at {
 template<typename value, typename tail>
-static value get(const type_map<key,value,tail>& m) { return m.element_value; }
+static const value& get(const type_map<key,value,tail>& m) { return m.element_value; }
 };
 
 template<typename key, typename map>

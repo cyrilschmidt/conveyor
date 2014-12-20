@@ -137,7 +137,7 @@ struct map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier
                                             > result_type;
 
     static result_type insert(conveyor_type* conveyor, barrier_values* barriers, const type_map& tm, const worker_type& w) {
-        auto old_value = getter<thread_id>::get(tm);
+        auto old_value = at<thread_id>::get(tm);
         return inserter<thread_id,
                         thread_with_id_func<worker_type,
                                             typename type_map::template get_result<thread_id>
