@@ -88,10 +88,8 @@ bool worker_func(conveyor_type& conveyor,
 
 template<typename conveyor_type>
 struct empty_thread_func {
-    empty_thread_func(conveyor_type* conveyor, barrier_values* barriers) : conveyor(conveyor), barriers(barriers) {}
+    empty_thread_func() {}
     bool thread_func(conveyor_type*, barrier_values*) { return false; }
-    conveyor_type* conveyor;
-    barrier_values* barriers;
 };
 
 template<typename worker_type, typename prev>
@@ -174,7 +172,7 @@ struct map_inserter_impl<conveyor_type, empty_map, handler, thread_id, in_barrie
                                            >,
                         empty_map>::insert(thread_with_id_func<
                                             worker_type,
-                                            empty_thread_func<conveyor_type> >(w, empty_thread_func<conveyor_type>(conveyor, barriers)), tm);
+                                            empty_thread_func<conveyor_type> >(w, empty_thread_func<conveyor_type>()), tm);
     }
 
 };
