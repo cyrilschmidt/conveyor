@@ -86,14 +86,14 @@ bool worker_func(conveyor_type& conveyor,
                 return done < stop;
 }
 
-template<typename conveyor_type>
 struct empty_thread_func {
     empty_thread_func() {}
-    bool thread_func(conveyor_type*, barrier_values*) { return false; }
+    template<typename conveyor_type>
+    bool thread_func(conveyor_type*, barrier_values*) const { return false; }
 };
 
 template<typename worker_type, typename prev>
-class thread_with_id_func : protected prev {
+class thread_with_id_func : prev {
 public:
     thread_with_id_func(const worker_type& w, const prev& p) : prev(p), w(w) {}
     typedef thread_with_id_func<worker_type, prev> type;
@@ -103,7 +103,7 @@ public:
         return thread_with_id_func(nw, *this);
     }
     template<typename conveyor_type>
-    bool thread_func(conveyor_type* belt, barrier_values* barriers) {
+    bool thread_func(conveyor_type* belt, barrier_values* barriers) const {
         // Avoid short-circuit evaluation
         bool prev_result = prev::thread_func(belt, barriers);
         bool this_result = worker_func(*belt, *barriers, w);
@@ -112,6 +112,8 @@ public:
 
     const worker_type& w;
 };
+
+
 
 template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer, bool has_key>
 struct map_inserter_impl;
@@ -143,16 +145,16 @@ struct map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier
  {
     typedef worker<handler, thread_id, in_barrier_count, is_producer> worker_type;
     typedef typename type_map::template insert_result<thread_id,
-                                                  thread_with_id_func<worker_type, empty_thread_func<conveyor_type>
+                                                  thread_with_id_func<worker_type, empty_thread_func
                                                                       >
                                                      > result_type;
     static result_type insert(conveyor_type* conveyor, barrier_values* barriers, const type_map& tm, const worker_type& w) {
         return inserter<thread_id,
                         thread_with_id_func<worker_type,
-                                            empty_thread_func<conveyor_type>
+                                            empty_thread_func
                                            >,
                         type_map>::insert(thread_with_id_func<worker_type,
-                                            empty_thread_func<conveyor_type> >(w, empty_thread_func<conveyor_type>(conveyor, barriers)), tm);
+                                            empty_thread_func >(w, empty_thread_func()), tm);
     }
 
 };
@@ -162,17 +164,17 @@ struct map_inserter_impl<conveyor_type, empty_map, handler, thread_id, in_barrie
  {
     typedef worker<handler, thread_id, in_barrier_count, is_producer> worker_type;
     typedef type_map<thread_id, thread_with_id_func<worker_type,
-                                                    empty_thread_func<conveyor_type>
+                                                    empty_thread_func
                                                    >,
                                 empty_map> result_type;
     static result_type insert(conveyor_type* conveyor, barrier_values* barriers, const empty_map& tm, const worker_type& w) {
         return inserter<thread_id,
                         thread_with_id_func<worker_type,
-                                            empty_thread_func<conveyor_type>
+                                            empty_thread_func
                                            >,
                         empty_map>::insert(thread_with_id_func<
                                             worker_type,
-                                            empty_thread_func<conveyor_type> >(w, empty_thread_func<conveyor_type>()), tm);
+                                            empty_thread_func >(w, empty_thread_func()), tm);
     }
 
 };

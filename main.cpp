@@ -21,7 +21,7 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
     conv_belt b;
     std::vector<result_type> result;
 
-    auto w1 = conv3::create_worker<1>([&](iter i1, iter i2){
+    auto w1 = conv3::create_worker<2>([&](iter i1, iter i2){
         bool go_on = begin != end;
         if(go_on) {
             conv3::get<0>(*i1) = *begin;
