@@ -12,7 +12,6 @@ template<typename> struct getter;
 template <typename key, typename value, typename tail>
 struct type_map : tail {
     typedef key key_type;
-    typedef value value_type;
     typedef tail tail_type;
 
     type_map(const value& element_value, const tail& tail_value)
@@ -20,10 +19,10 @@ struct type_map : tail {
 
     value element_value;
 
-    template<typename get_key> using get_result = typename
+    template<typename get_key> using value_type = typename
         boost::mpl::if_<std::is_same<get_key, key>,
-                        value_type,
-                        typename tail::template get_result<get_key>
+                        value,
+                        typename tail::template value_type<get_key>
                        >::type;
 
 
@@ -57,7 +56,7 @@ struct inserter<inserted_key, inserted_value, type_map<inserted_key, value, tail
 };
 
 struct empty_map {
-    template<typename key> using get_result = void;
+    template<typename key> using value_type = void;
 
     template<typename inserted_key, typename inserted_value> using insert_result =
         type_map<inserted_key, inserted_value, empty_map>;

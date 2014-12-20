@@ -132,7 +132,7 @@ struct map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier
     typedef worker<handler, thread_id, in_barrier_count, is_producer> worker_type;
     typedef typename type_map::template insert_result<thread_id,
                                              thread_with_id_func<worker_type,
-                                                                 typename type_map::template get_result<thread_id>
+                                                                 typename type_map::template value_type<thread_id>
                                                                 >
                                             > result_type;
 
@@ -140,7 +140,7 @@ struct map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier
         auto old_value = at<thread_id>::get(tm);
         return inserter<thread_id,
                         thread_with_id_func<worker_type,
-                                            typename type_map::template get_result<thread_id>
+                                            typename type_map::template value_type<thread_id>
                                            >,
                         type_map>::insert(create_thread_with_id_func(w, old_value), tm);
     }
