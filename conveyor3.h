@@ -137,12 +137,8 @@ struct map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier
                                             > result_type;
 
     static result_type insert(conveyor_type* conveyor, barrier_values* barriers, const type_map& tm, const worker_type& w) {
-        auto old_value = at<thread_id>::get(tm);
-        return inserter<thread_id,
-                        thread_with_id_func<worker_type,
-                                            typename type_map::template value_type<thread_id>
-                                           >,
-                        type_map>::insert(create_thread_with_id_func(w, old_value), tm);
+        auto old_value = impl::at<thread_id>::template get(tm);
+        return impl::insert<thread_id>(create_thread_with_id_func(w, old_value), tm);
     }
 
 };
@@ -156,14 +152,14 @@ struct map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier
                                                                       >
                                                      > result_type;
     static result_type insert(conveyor_type* conveyor, barrier_values* barriers, const type_map& tm, const worker_type& w) {
-        return inserter<thread_id,
-                        thread_with_id_func<worker_type,
-                                            empty_thread_func
-                                           >,
-                        type_map>::insert(create_thread_with_id_func(w), tm);
+        return impl::insert<thread_id>(create_thread_with_id_func(w), tm);
     }
 
 };
+
+using impl::has_key;
+using impl::map_iterator;
+using impl::empty_map;
 
 template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
 struct map_inserter : map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier_count, is_producer, has_key<thread_id, type_map>::type::value>

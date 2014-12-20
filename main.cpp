@@ -32,7 +32,7 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
 
     });
 
-    auto w2 = conv3::create_worker([&](iter i1, iter i2){
+    auto w2 = conv3::create_worker<2>([&](iter i1, iter i2){
         get<2>(*i1) = f1(get<0>(*i1));
         return 1;
     });
@@ -97,18 +97,18 @@ struct value_printer
 
 
 void test_type_map() {
-    conv3::empty_map m0;
-    auto m1 = conv3::inserter<conv3::thread_id<1>, int, decltype(m0)>::insert(3, m0);
-    auto m2 = conv3::inserter<conv3::thread_id<5>, int, decltype(m1)>::insert(6, m1);
-    auto m3 = conv3::inserter<conv3::thread_id<7>, int, decltype(m2)>::insert(12, m2);
-    auto m4 = conv3::inserter<conv3::thread_id<5>, int, decltype(m3)>::insert(18, m3);
+    conv3::impl::empty_map m0;
+    auto m1 = conv3::impl::inserter<conv3::thread_id<1>, int, decltype(m0)>::insert(3, m0);
+    auto m2 = conv3::impl::inserter<conv3::thread_id<5>, int, decltype(m1)>::insert(6, m1);
+    auto m3 = conv3::impl::inserter<conv3::thread_id<7>, int, decltype(m2)>::insert(12, m2);
+    auto m4 = conv3::impl::inserter<conv3::thread_id<5>, int, decltype(m3)>::insert(18, m3);
 
-    std::cout << "1: " << conv3::at<conv3::thread_id<1> >::get(m4) << '\n';
-    std::cout << "5: " << conv3::at<conv3::thread_id<5> >::get(m4) << '\n';
-    std::cout << "7: " << conv3::at<conv3::thread_id<7> >::get(m4) << '\n';
+    std::cout << "1: " << conv3::impl::at<conv3::thread_id<1> >::template get(m4) << '\n';
+    std::cout << "5: " << conv3::impl::at<conv3::thread_id<5> >::template get(m4) << '\n';
+    std::cout << "7: " << conv3::impl::at<conv3::thread_id<7> >::template get(m4) << '\n';
 
-    std::cout << "has key 1: " << conv3::has_key<conv3::thread_id<1>, decltype(m4)>::type::value << '\n';
-    std::cout << "has key 2: " << conv3::has_key<conv3::thread_id<2>, decltype(m4)>::type::value << '\n';
+    std::cout << "has key 1: " << conv3::impl::has_key<conv3::thread_id<1>, decltype(m4)>::type::value << '\n';
+    std::cout << "has key 2: " << conv3::impl::has_key<conv3::thread_id<2>, decltype(m4)>::type::value << '\n';
 }
 
 

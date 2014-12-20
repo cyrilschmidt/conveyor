@@ -7,7 +7,7 @@
 
 namespace conv3 {
 
-template<typename> struct getter;
+namespace impl {
 
 template <typename key, typename value, typename tail>
 struct type_map : tail {
@@ -34,25 +34,6 @@ struct type_map : tail {
                                  typename tail::template insert_result<inserted_key, inserted_value>
                                 >
                        >::type;
-
-};
-
-
-template<typename inserted_key, typename inserted_value, typename map>
-struct inserter {
-    static typename map::template insert_result<inserted_key,inserted_value>
-    insert(const inserted_value& v, const map& m) {
-        return typename map::template insert_result<inserted_key,inserted_value>(m.element_value,
-            inserter<inserted_key,inserted_value,typename map::tail_type>::insert(v, static_cast<typename map::tail_type const&>(m)));
-    }
-};
-
-template<typename inserted_key, typename inserted_value, typename value, typename tail>
-struct inserter<inserted_key, inserted_value, type_map<inserted_key, value, tail> > {
-    static typename type_map<inserted_key, value, tail>::template insert_result<inserted_key,inserted_value>
-    insert(const inserted_value& v, const type_map<inserted_key, value, tail>& m) {
-        return type_map<inserted_key, inserted_value, tail>(v, static_cast<tail const&>(m));
-    }
 };
 
 struct empty_map {
@@ -67,14 +48,39 @@ struct empty_map {
     }
 };
 
+template<typename inserted_key, typename inserted_value, typename map>
+struct inserter {
+    typedef typename map::template insert_result<inserted_key,inserted_value> result_type;
+    static result_type
+    insert(const inserted_value& v, const map& m) {
+        return typename map::template insert_result<inserted_key,inserted_value>(m.element_value,
+            inserter<inserted_key,inserted_value,typename map::tail_type>::insert(v, static_cast<typename map::tail_type const&>(m)));
+    }
+};
+
+template<typename inserted_key, typename inserted_value, typename value, typename tail>
+struct inserter<inserted_key, inserted_value, type_map<inserted_key, value, tail> > {
+    typedef typename type_map<inserted_key, value, tail>::template insert_result<inserted_key,inserted_value> result_type;
+    static result_type
+    insert(const inserted_value& v, const type_map<inserted_key, value, tail>& m) {
+        return type_map<inserted_key, inserted_value, tail>(v, static_cast<tail const&>(m));
+    }
+};
+
 template<typename inserted_key, typename inserted_value>
 struct inserter<inserted_key, inserted_value, empty_map> {
-    static type_map<inserted_key, inserted_value, empty_map>
+    typedef type_map<inserted_key, inserted_value, empty_map> result_type;
+    static result_type
     insert(const inserted_value& v, const empty_map& m) {
         return type_map<inserted_key, inserted_value, empty_map>(v, m);
     }
 };
 
+template<typename key, typename value, typename map>
+typename inserter<key, value, map>::result_type
+insert(const value& v, const map& m) {
+    return inserter<key, value, map>::insert(v, m);
+}
 
 template<typename key>
 struct at {
@@ -117,6 +123,8 @@ template<typename map>
 map_iterator<map> begin(map& m) { return map_iterator<map>(m); }
 
 map_iterator<empty_map> end(empty_map& m) { return map_iterator<empty_map>(m); }
+
+} // namespace impl
 
 }  // namespace conv3
 
