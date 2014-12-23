@@ -1,6 +1,6 @@
 #include <iostream>
 #include <autocheck/check.hpp>
-#include "conveyor3.h"
+#include "conveyor.h"
 #include "type_map.h"
 
 namespace {

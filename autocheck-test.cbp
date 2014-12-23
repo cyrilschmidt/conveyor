@@ -39,7 +39,7 @@
 		</Linker>
 		<Unit filename="barriers.h" />
 		<Unit filename="belt.h" />
-		<Unit filename="conveyor3.h" />
+		<Unit filename="conveyor.h" />
 		<Unit filename="hlist.h" />
 		<Unit filename="main.cpp" />
 		<Unit filename="par.h" />
