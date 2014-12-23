@@ -1,4 +1,5 @@
 #include <iostream>
+#include <time.h>
 #include <autocheck/check.hpp>
 #include "conveyor.h"
 #include "type_map.h"
@@ -10,7 +11,7 @@ namespace {
 using conveyor::get;
 
 
-template <typename container, typename func1, typename func2, typename func3, size_t conv_len>
+template <size_t conv_len, typename container, typename func1, typename func2, typename func3>
 bool prop_test_conv(container& xs, func1 f1, func2 f2, func3 f3) {
     container zs(xs);
     std::transform(xs.begin(), xs.end(), zs.begin(), f1);
@@ -98,9 +99,13 @@ int main() {
 
     auto start = std::chrono::system_clock::now();
 
+
     autocheck::check<std::vector<int>>([](std::vector<int>& input) {
-            return prop_test_conv<std::vector<int>, int(*)(int), int(*)(int), int(*)(int,int), 3>
-            (input, [](int i) { return i+5;}, [](int i) { return i-7;}, [](int i, int j) { return i*j;});
+            timespec ts1 = { 0, 200}, ts2 = { 0, 300}, ts3 = {0, 500};
+            auto f1 = [&](int i) { nanosleep(&ts1,0); return i+5;};
+            auto f2 = [&](int i) { nanosleep(&ts2,0); return i-7;};
+            auto f3 = [&](int i, int j) { nanosleep(&ts3,0); return i*j;};
+            return prop_test_conv<4>(input, f1, f2, f3);
         }, 300);
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now() - start);
@@ -108,8 +113,16 @@ int main() {
 
     start = std::chrono::system_clock::now();
     autocheck::check<std::vector<int>>([](std::vector<int>& input) {
-            return prop_test_conv<std::vector<int>, int(*)(int), int(*)(int), int(*)(int,int), 3>
-            (input, [](int i) { return i%31;}, [](int i) { return i%13;}, [](int i, int j) { return i+j;});
+            auto f1 = [&](int i) {
+                timespec ts1 = { 0, i%31*10 };
+                nanosleep(&ts1,0); return i%31;};
+            auto f2 = [&](int i) {
+                timespec ts1 = { 0, i%13*10 };
+                nanosleep(&ts1,0); return i%13;};
+            auto f3 = [&](int i, int j) {
+                timespec ts1 = { 0, (i+j)*10 };
+                nanosleep(&ts1,0); return i+j;};
+            return prop_test_conv<16>(input, f1, f2, f3);
         }, 300);
 
     duration = std::chrono::duration_cast<std::chrono::milliseconds>(
