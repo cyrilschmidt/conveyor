@@ -58,9 +58,7 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
         return 1;
     });
 
-//    auto s1 = conv3::create_seq(w1, create_seq(create_par(w2,w3), w4));
     auto s1 = w1 >> (w2 + w3) >> w4 >> w5 >> w6;
-    //auto s1 = w1 >> w2;
 
     b.run(s1);
 
@@ -96,21 +94,6 @@ struct value_printer
 };
 
 
-void test_type_map() {
-    conv3::impl::empty_map m0;
-    auto m1 = conv3::impl::inserter<conv3::thread_id<1>, int, decltype(m0)>::insert(3, m0);
-    auto m2 = conv3::impl::inserter<conv3::thread_id<5>, int, decltype(m1)>::insert(6, m1);
-    auto m3 = conv3::impl::inserter<conv3::thread_id<7>, int, decltype(m2)>::insert(12, m2);
-    auto m4 = conv3::impl::inserter<conv3::thread_id<5>, int, decltype(m3)>::insert(18, m3);
-
-    std::cout << "1: " << conv3::impl::at<conv3::thread_id<1> >::template get(m4) << '\n';
-    std::cout << "5: " << conv3::impl::at<conv3::thread_id<5> >::template get(m4) << '\n';
-    std::cout << "7: " << conv3::impl::at<conv3::thread_id<7> >::template get(m4) << '\n';
-
-    std::cout << "has key 1: " << conv3::impl::has_key<conv3::thread_id<1>, decltype(m4)>::type::value << '\n';
-    std::cout << "has key 2: " << conv3::impl::has_key<conv3::thread_id<2>, decltype(m4)>::type::value << '\n';
-}
-
 
 int main() {
     std::cout << "Hello from autocheck-test.\n";
@@ -134,7 +117,5 @@ int main() {
     duration = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now() - start);
     std::cout << "Elapsed time: " << duration.count() << "ms.\n";
-
-    test_type_map();
 
 }

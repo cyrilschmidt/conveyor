@@ -87,7 +87,6 @@ bool worker_func(conveyor_type& conveyor,
 }
 
 struct empty_thread_func {
-    empty_thread_func() {}
     template<typename conveyor_type>
     bool thread_func(conveyor_type*, barrier_values*) const { return false; }
 };
@@ -167,18 +166,18 @@ struct map_inserter : map_inserter_impl<conveyor_type, type_map, handler, thread
 
 
 template <typename conveyor_type, typename iter>
-void create_thread(conveyor_type* belt, barrier_values* barriers, iter iterator, std::deque<std::function<void()> >& thread_funcs) {
+void create_thread_func(conveyor_type* belt, barrier_values* barriers, iter iterator, std::deque<std::function<void()> >& thread_funcs) {
         typename iter::value_type element = *iterator;
         std::function<void()> thread_func = [=]() mutable {
             while(element.thread_func(belt, barriers))
             ;
         };
         thread_funcs.push_back(thread_func);
-        create_thread(belt, barriers, ++iterator, thread_funcs);
+        create_thread_func(belt, barriers, ++iterator, thread_funcs);
 }
 
 template <typename conveyor_type>
-void create_thread(conveyor_type*, barrier_values*, map_iterator<empty_map> iterator,
+void create_thread_func(conveyor_type*, barrier_values*, map_iterator<empty_map> iterator,
     std::deque<std::function<void()> >&) {
 }
 
@@ -191,11 +190,11 @@ std::function<void()> make_thread_func(conveyor_type* conveyor, barrier_values* 
 }
 
 template <typename conveyor_type, typename map_type>
-class thread_with_id_creator {
+class thread_creator {
 public:
-    typedef thread_with_id_creator<conveyor_type, map_type> type;
+    typedef thread_creator<conveyor_type, map_type> type;
 
-    thread_with_id_creator(conveyor_type* conveyor,
+    thread_creator(conveyor_type* conveyor,
         barrier_values* barriers,
         const map_type& thread_map,
         const std::deque<std::function<void()> >& thread_funcs) : conveyor(conveyor), barriers(barriers), thread_map(thread_map), thread_funcs(thread_funcs) {}
@@ -211,7 +210,7 @@ public:
 
     auto create_threads() -> decltype(*this) {
         auto iterator = begin(thread_map);
-        create_thread(conveyor, barriers, iterator, thread_funcs);
+        create_thread_func(conveyor, barriers, iterator, thread_funcs);
         return *this;
     }
 
@@ -219,7 +218,7 @@ public:
         typename map_inserter<conveyor_type, map_type, handler, thread_id<id>, in_barrier_count, is_producer>::result_type;
 
     template <typename handler, size_t id, size_t in_barrier_count, bool is_producer> using result_type =
-        thread_with_id_creator<conveyor_type,
+        thread_creator<conveyor_type,
                               inserted_type<handler, id, in_barrier_count, is_producer> >;
 
     template <typename handler, size_t id, size_t in_barrier_count, bool is_producer>
@@ -284,12 +283,9 @@ void belt<length, sequence>::run(const workers_chain& s) {
 
     barrier_values bar(max_barrier_index()(s2).get_value()+1);
 
-    thread_with_id_creator<belt<length, sequence>, empty_map> twic(this, &bar, empty_map(), std::deque<std::function<void()> >());
+    thread_creator<belt<length, sequence>, empty_map> twic(this, &bar, empty_map(), std::deque<std::function<void()> >());
 
-    auto t2 = twic(s2);
-    t2.create_threads();
-    t2.join();
-
+    twic(s2).create_threads().join();
 
 }
 
