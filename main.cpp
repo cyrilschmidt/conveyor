@@ -9,9 +9,19 @@ namespace {
 
 using conveyor::get;
 
-template<typename iterator, typename func1, typename func2, typename func3, size_t conv_len>
-auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> std::vector<decltype(f3(f1(*begin),f2(*begin)))> {
+
+template <typename container, typename func1, typename func2, typename func3, size_t conv_len>
+bool prop_test_conv(container& xs, func1 f1, func2 f2, func3 f3) {
+    container zs(xs);
+    std::transform(xs.begin(), xs.end(), zs.begin(), f1);
+    container ts(xs);
+    std::transform(xs.begin(), xs.end(), ts.begin(), f2);
+    container rs(xs);
+    std::transform(zs.begin(), zs.end(), ts.begin(), rs.begin(), f3);
+
+    typedef typename container::iterator iterator;
     typedef typename iterator::value_type value_type;
+    iterator begin = xs.begin(), end = xs.end();
     typedef decltype(f1(*begin)) value_type1;
     typedef decltype(f2(*begin)) value_type2;
     typedef decltype(f3(f1(*begin),f2(*begin))) result_type;
@@ -62,19 +72,7 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
 
     b.run(s1);
 
-    return result;
-}
-
-template <typename container, typename func1, typename func2, typename func3, size_t conv_len>
-bool prop_test_conv(container& xs, func1 f1, func2 f2, func3 f3) {
-  auto ys = test_conv<typename container::iterator,func1,func2,func3,conv_len>(xs.begin(), xs.end(), f1, f2, f3);
-  container zs(xs);
-  std::transform(xs.begin(), xs.end(), zs.begin(), f1);
-  container ts(xs);
-  std::transform(xs.begin(), xs.end(), ts.begin(), f2);
-  container rs(xs);
-  std::transform(zs.begin(), zs.end(), ts.begin(), rs.begin(), f3);
-  return ys.size() == rs.size() && std::equal(ys.begin(), ys.end(), rs.begin());
+    return result.size() == rs.size() && std::equal(result.begin(), result.end(), rs.begin());
 }
 
 namespace autocheck {
