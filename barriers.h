@@ -3,7 +3,7 @@
 
 #include <algorithm>
 
-namespace conv3 {
+namespace conveyor {
 
 template<size_t count>
 struct barriers {

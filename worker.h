@@ -1,7 +1,7 @@
 #ifndef WORKER_H
 #define WORKER_H
 
-namespace conv3 {
+namespace conveyor {
 
 template <size_t id>
 struct thread_id {
@@ -76,6 +76,6 @@ template<size_t id, typename handler>
 worker<handler, thread_id<id> > create_worker(handler h) { return worker<handler, thread_id<id> >(h); }
 
 
-} // namespace conv3
+} // namespace conveyor
 
 #endif // WORKER_H

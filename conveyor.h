@@ -11,7 +11,7 @@
 #include "worker.h"
 #include "type_map.h"
 
-namespace conv3 {
+namespace conveyor {
 
 struct barrier_values {
     const size_t size;

@@ -5,7 +5,7 @@
 #include <boost/mpl/not.hpp>
 #include <type_traits>
 
-namespace conv3 {
+namespace conveyor {
 
 namespace impl {
 
@@ -126,7 +126,7 @@ map_iterator<empty_map> end(empty_map& m) { return map_iterator<empty_map>(m); }
 
 } // namespace impl
 
-}  // namespace conv3
+}  // namespace conveyor
 
 #endif // TYPE_MAP_H
 

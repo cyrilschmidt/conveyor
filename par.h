@@ -3,7 +3,7 @@
 
 #include "barriers.h"
 
-namespace conv3 {
+namespace conveyor {
 
 // Sequential execution of two workers
 template <typename top, typename bottom>

@@ -7,7 +7,7 @@ namespace {
     thread_local int tli = 0;
 }
 
-using conv3::get;
+using conveyor::get;
 
 template<typename iterator, typename func1, typename func2, typename func3, size_t conv_len>
 auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> std::vector<decltype(f3(f1(*begin),f2(*begin)))> {
@@ -16,15 +16,15 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
     typedef decltype(f2(*begin)) value_type2;
     typedef decltype(f3(f1(*begin),f2(*begin))) result_type;
 
-    typedef conv3::belt<conv_len, boost::mpl::vector<value_type, bool, value_type1, value_type2> > conv_belt;
-    typedef conv3::belt_iterator<conv_belt> iter;
+    typedef conveyor::belt<conv_len, boost::mpl::vector<value_type, bool, value_type1, value_type2> > conv_belt;
+    typedef conveyor::belt_iterator<conv_belt> iter;
     conv_belt b;
     std::vector<result_type> result;
 
-    auto w1 = conv3::create_worker<2>([&](iter i1, iter i2){
+    auto w1 = conveyor::create_worker<2>([&](iter i1, iter i2){
         bool go_on = begin != end;
         if(go_on) {
-            conv3::get<0>(*i1) = *begin;
+            conveyor::get<0>(*i1) = *begin;
             ++begin;
             return std::make_tuple(1, go_on);
         } else
@@ -32,27 +32,27 @@ auto test_conv(iterator begin, iterator end, func1 f1, func2 f2, func3 f3) -> st
 
     });
 
-    auto w2 = conv3::create_worker<2>([&](iter i1, iter i2){
+    auto w2 = conveyor::create_worker<2>([&](iter i1, iter i2){
         get<2>(*i1) = f1(get<0>(*i1));
         return 1;
     });
 
-    auto w3 = conv3::create_worker([&](iter i1, iter i2){
+    auto w3 = conveyor::create_worker([&](iter i1, iter i2){
         get<3>(*i1) = f2(get<0>(*i1));
         return 1;
     });
 
-    auto w4 = conv3::create_worker([&](iter i1, iter i2){
+    auto w4 = conveyor::create_worker([&](iter i1, iter i2){
         result.push_back(f3(get<2>(*i1),get<3>(*i1)));
         return 1;
     });
 
-    auto w5 = conv3::create_worker<1>([](iter i1, iter i2){
+    auto w5 = conveyor::create_worker<1>([](iter i1, iter i2){
         tli = 1;
         return 1;
     });
 
-    auto w6 = conv3::create_worker<1>([](iter i1, iter i2){
+    auto w6 = conveyor::create_worker<1>([](iter i1, iter i2){
         if(tli != 1)
             std::cout << "error: tli=" << tli << ", expected 1\n";
         return 1;

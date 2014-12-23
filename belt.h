@@ -8,7 +8,7 @@
 #include <boost/mpl/transform.hpp>
 #include <boost/mpl/placeholders.hpp>
 
-namespace conv3 {
+namespace conveyor {
 
 typedef int index_type;
 
