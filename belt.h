@@ -2,6 +2,7 @@
 #define BELT_H
 
 #include <tuple>
+#include <boost/mpl/at.hpp>
 #include <boost/mpl/size.hpp>
 #include <boost/mpl/vector.hpp>
 #include <boost/mpl/transform.hpp>

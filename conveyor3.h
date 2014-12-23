@@ -4,10 +4,6 @@
 #include <atomic>
 #include <thread>
 #include <deque>
-#include <functional>
-#include <boost/mpl/at.hpp>
-#include <memory>
-#include <limits>
 
 #include "belt.h"
 #include "seq.h"
@@ -38,6 +34,27 @@ index_type get_min_index(const barriers_type& barriers, const barrier_values_typ
     }
     return result;
 }
+
+class max_barrier_index {
+public:
+    max_barrier_index() : value(0) {}
+
+    template <typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
+    max_barrier_index& operator() (const worker<handler, thread_id, in_barrier_count, is_producer>& w) {
+        value = std::max(value, w.get_out_barrier());
+        return *this;
+    }
+
+    template <typename left, typename right>
+    auto operator() (const seq<left, right>& s) -> decltype(s.apply(*this)) { return s.apply(*this); }
+
+    template <typename top, typename bottom>
+    auto operator() (const par<top, bottom>& p) -> decltype(p.apply(*this)) { return p.apply(*this); }
+
+    size_t get_value() const { return value; }
+private:
+    size_t value;
+};
 
 template<typename conveyor_type, typename handler, typename thread_id, size_t in_barrier_count>
 bool worker_func_impl(conveyor_type& conveyor,
@@ -254,27 +271,6 @@ private:
     std::deque<std::function<void()> > thread_funcs;
 };
 
-
-class max_barrier_index {
-public:
-    max_barrier_index() : value(0) {}
-
-    template <typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
-    max_barrier_index& operator() (const worker<handler, thread_id, in_barrier_count, is_producer>& w) {
-        value = std::max(value, w.get_out_barrier());
-        return *this;
-    }
-
-    template <typename left, typename right>
-    auto operator() (const seq<left, right>& s) -> decltype(s.apply(*this)) { return s.apply(*this); }
-
-    template <typename top, typename bottom>
-    auto operator() (const par<top, bottom>& p) -> decltype(p.apply(*this)) { return p.apply(*this); }
-
-    size_t get_value() const { return value; }
-private:
-    size_t value;
-};
 
 template<size_t length, typename sequence>
 template <typename workers_chain>
