@@ -5,6 +5,8 @@
 
 namespace conveyor {
 
+namespace impl {
+
 template<size_t count>
 struct barriers {
     static const size_t size = count;
@@ -44,6 +46,8 @@ index_type get_min_index(const barriers_type& barriers, const barrier_values_typ
     }
     return result;
 }
+
+} // namespace impl
 
 }
 

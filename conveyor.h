@@ -13,6 +13,8 @@
 
 namespace conveyor {
 
+namespace impl {
+
 class max_barrier_index {
 public:
     max_barrier_index() : value(0) {}
@@ -151,9 +153,9 @@ struct map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier
 
 };
 
-using impl::has_key;
-using impl::map_iterator;
-using impl::empty_map;
+//using impl::has_key;
+//using impl::map_iterator;
+//using impl::empty_map;
 
 template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
 struct map_inserter : map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier_count, is_producer, has_key<thread_id, type_map>::type::value>
@@ -249,15 +251,16 @@ private:
     std::deque<std::function<void()> > thread_funcs;
 };
 
+} // namespace impl
 
 template<size_t length, typename sequence>
 template <typename workers_chain>
 void belt<length, sequence>::run(const workers_chain& s) {
     auto s2 = s.template map<s.out_barrier_count, true>(s.get_out_barriers());
 
-    barrier_values bar(max_barrier_index()(s2).get_value()+1);
+    impl::barrier_values bar(impl::max_barrier_index()(s2).get_value()+1);
 
-    thread_creator<belt<length, sequence>, empty_map> twic(this, &bar, empty_map(), std::deque<std::function<void()> >());
+    impl::thread_creator<belt<length, sequence>, impl::empty_map> twic(this, &bar, impl::empty_map(), std::deque<std::function<void()> >());
 
     twic(s2).create_threads().join();
 

@@ -5,6 +5,8 @@
 
 namespace conveyor {
 
+using impl::barriers;
+
 // Sequential execution of two workers
 template <typename left, typename right>
 class seq
