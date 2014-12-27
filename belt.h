@@ -52,24 +52,31 @@ struct add_extent {
     };
 };
 
-} // namespace impl
-
 template <typename belt>
 class belt_iter_impl {};
+
+} // namespace impl
+
+template <typename belt_type>
+class belt_iterator;
 
 template <size_t length, typename sequence>
 class belt {
 public:
     static_assert(boost::mpl::is_sequence<sequence>::value, "belt requires a sequence of types as template parameter");
     static const size_t size = length;
+    typedef belt<length, sequence> type;
+    typedef belt_iterator<type> iterator;
     index_type wrap_around(index_type index) const { return index+length; }
     template <typename workers_chain>
     void run(const workers_chain&);
 
     typedef typename boost::mpl::transform<sequence, typename impl::add_extent<length> >::type array_sequence;
     typename impl::tuple_maker<array_sequence>::type data;
-    friend class belt_iter_impl<belt<length, sequence> >;
+    friend class impl::belt_iter_impl<belt<length, sequence> >;
 };
+
+namespace impl {
 
 template <typename belt_type>
 int operator - (const belt_iter_impl<belt_type>& lhs,
@@ -100,35 +107,34 @@ public:
 
 };
 
-template<size_t value_index, size_t length, typename sequence>
-typename boost::mpl::at<sequence, boost::mpl::int_<value_index> >::type &
-    get(belt_iter_impl<belt<length, sequence> >& iter) { return impl::getter<value_index>::get(iter.target->data)[iter.index%length]; }
-
 template <typename belt_type>
 int operator - (const belt_iter_impl<belt_type>& lhs,
                 const belt_iter_impl<belt_type>& rhs) {
     return lhs.index - rhs.index;
 }
 
-template <typename belt_type>
-class belt_iterator;
+} // namespace impl
+
+template<size_t value_index, size_t length, typename sequence>
+typename boost::mpl::at<sequence, boost::mpl::int_<value_index> >::type &
+    get(impl::belt_iter_impl<belt<length, sequence> >& iter) { return impl::getter<value_index>::get(iter.target->data)[iter.index%length]; }
 
 template <typename belt_type>
 int operator - (const belt_iterator<belt_type>& lhs,
                 const belt_iterator<belt_type>& rhs);
 
 template <size_t length, typename sequence>
-class belt_iterator<belt<length, sequence> > : public std::iterator<std::random_access_iterator_tag, belt_iter_impl<belt<length, sequence> > > {
+class belt_iterator<belt<length, sequence> > : public std::iterator<std::random_access_iterator_tag, impl::belt_iter_impl<belt<length, sequence> > > {
 public:
     belt_iterator(belt<length, sequence>& target, index_type index) : impl(&target, index) {}
-    belt_iter_impl<belt<length, sequence> >& operator * () { return impl; }
-    belt_iter_impl<belt<length, sequence> > const& operator * () const { return impl; }
-    belt_iter_impl<belt<length, sequence> >* operator -> () { return &impl; }
-    belt_iter_impl<belt<length, sequence> > const* operator -> () const { return &impl; }
+    impl::belt_iter_impl<belt<length, sequence> >& operator * () { return impl; }
+    impl::belt_iter_impl<belt<length, sequence> > const& operator * () const { return impl; }
+    impl::belt_iter_impl<belt<length, sequence> >* operator -> () { return &impl; }
+    impl::belt_iter_impl<belt<length, sequence> > const* operator -> () const { return &impl; }
     belt_iterator<belt<length, sequence> >& operator ++() { ++impl; return *this; }
     bool operator < (const belt_iterator<belt<length, sequence> >& other) const { return impl < other.impl; }
 private:
-    belt_iter_impl<belt<length, sequence> > impl;
+    impl::belt_iter_impl<belt<length, sequence> > impl;
     friend int operator - <>(const belt_iterator<belt<length, sequence> >& lhs,
                            const belt_iterator<belt<length, sequence> >& rhs);
 };
