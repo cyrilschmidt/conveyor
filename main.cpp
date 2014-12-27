@@ -2,7 +2,6 @@
 #include <time.h>
 #include <autocheck/check.hpp>
 #include "conveyor.h"
-#include "type_map.h"
 
 namespace {
     thread_local int tli = 0;
