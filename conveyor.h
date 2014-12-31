@@ -45,7 +45,7 @@ bool worker_func_impl(conveyor_type& conveyor,
                         auto result = w.get_handler()(belt_iterator<conveyor_type>(conveyor, lower),
                             belt_iterator<conveyor_type>(conveyor, upper));
                         if(!std::get<1>(result)) // if the handler returns <_, false>, mark the end of the conveyor
-                            barriers.stop.store(lower+std::get<0>(result), std::memory_order_relaxed);
+                            barriers.stop.index.store(lower+std::get<0>(result), std::memory_order_release);
                         out_barrier.store(lower+std::get<0>(result), std::memory_order_release);
                         return std::get<1>(result); // if the handler returns <_, false>, exit the thread
 }
@@ -66,7 +66,7 @@ template<typename conveyor_type, typename handler, typename thread_id, size_t in
 bool worker_func(conveyor_type& conveyor,
                  barrier_values& barriers,
                  const worker<handler, thread_id, in_barrier_count, is_producer>& w) {
-                auto& out_barrier = barriers.value[w.get_out_barrier()];
+                auto& out_barrier = barriers.values[w.get_out_barrier()].index;
                 index_type upper = get_min_index(w.get_in_barriers(), barriers);
                 if(is_producer)
                     upper = conveyor.wrap_around(upper);
@@ -78,7 +78,7 @@ bool worker_func(conveyor_type& conveyor,
                         worker_func_impl(conveyor, barriers, w, out_barrier, upper, lower);
                     }
                 }
-                index_type stop = barriers.stop.load(std::memory_order_acquire),
+                index_type stop = barriers.stop.index.load(std::memory_order_acquire),
                            done = out_barrier.load(std::memory_order_acquire);
                 return done < stop;
 }

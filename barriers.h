@@ -26,25 +26,35 @@ barriers<count_left+count_right> operator + (const barriers<count_left>& left, c
 }
 
 struct barrier_values {
+    static const size_t padding_size = 64; // TODO: set it according to the hardware
+    union padded_value {
+        std::atomic<index_type> index;
+        char padding[padding_size];
+    };
     const size_t size;
-    const std::unique_ptr<std::atomic<index_type>[]> value;
-    std::atomic<index_type> stop;
-    barrier_values(size_t size) : size(size), value(new std::atomic<index_type>[size]) {
+    const std::unique_ptr<padded_value[]> values;
+    padded_value stop;
+    barrier_values(size_t size) : size(size), values(new padded_value[size]) {
         for(size_t i = 0; i < size; ++i)
-            value[i] = 0;
-        stop = std::numeric_limits<index_type>::max();
+            values[i].index = 0;
+        stop.index = std::numeric_limits<index_type>::max();
     }
 };
 
-template <typename barriers_type, typename barrier_values_type>
-index_type get_min_index(const barriers_type& barriers, const barrier_values_type& values) {
-    index_type result = values.value[barriers.value[0]].load(std::memory_order_acquire);
+template <typename barriers_type>
+index_type get_min_index(const barriers_type& barriers, const barrier_values& barrier_value) {
+    index_type result = barrier_value.values[barriers.value[0]].index.load(std::memory_order_acquire);
+    // TODO: remove duplicate reading of barriers.value[0]
     for(size_t barrier: barriers.value) {
-        auto value = values.value[barrier].load(std::memory_order_acquire);
+        auto value = barrier_value.values[barrier].index.load(std::memory_order_acquire);
         if(value < result)
             result = value;
     }
     return result;
+}
+
+index_type get_stop(const barrier_values& barrier_value) {
+    return barrier_value.stop.index.load(std::memory_order_acquire);
 }
 
 } // namespace impl
