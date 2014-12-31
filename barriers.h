@@ -2,6 +2,8 @@
 #define BARRIERS_H
 
 #include <algorithm>
+#include <atomic>
+#include <memory>
 
 namespace conveyor {
 
@@ -51,10 +53,6 @@ index_type get_min_index(const barriers_type& barriers, const barrier_values& ba
             result = value;
     }
     return result;
-}
-
-index_type get_stop(const barrier_values& barrier_value) {
-    return barrier_value.stop.index.load(std::memory_order_acquire);
 }
 
 } // namespace impl

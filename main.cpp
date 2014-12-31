@@ -31,7 +31,7 @@ bool prop_test_conv1(container& xs, func1 f1, func2 f2, func3 f3) {
     conv_belt b;
     std::vector<result_type> result;
 
-    auto w1 = conveyor::create_worker<2>([&](iter i1, iter i2){
+    auto w1 = conveyor::worker<2>([&](iter i1, iter i2){
         bool go_on = begin != end;
         if(go_on) {
             conveyor::get<0>(*i1) = *begin;
@@ -42,27 +42,27 @@ bool prop_test_conv1(container& xs, func1 f1, func2 f2, func3 f3) {
 
     });
 
-    auto w2 = conveyor::create_worker<2>([&](iter i1, iter i2){
+    auto w2 = conveyor::worker<2>([&](iter i1, iter i2){
         get<2>(*i1) = f1(get<0>(*i1));
         return 1;
     });
 
-    auto w3 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w3 = conveyor::worker([&](iter i1, iter i2){
         get<3>(*i1) = f2(get<0>(*i1));
         return 1;
     });
 
-    auto w4 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w4 = conveyor::worker([&](iter i1, iter i2){
         result.push_back(f3(get<2>(*i1),get<3>(*i1)));
         return 1;
     });
 
-    auto w5 = conveyor::create_worker<1>([](iter i1, iter i2){
+    auto w5 = conveyor::worker<1>([](iter i1, iter i2){
         tli = 1;
         return 1;
     });
 
-    auto w6 = conveyor::create_worker<1>([](iter i1, iter i2){
+    auto w6 = conveyor::worker<1>([](iter i1, iter i2){
         if(tli != 1)
             std::cout << "error: tli=" << tli << ", expected 1\n";
         return 1;
@@ -101,7 +101,7 @@ bool prop_test_conv2(container& xs, func1 f1, func2 f2, func3 f3, func4 f4, func
     conv_belt b;
     std::vector<result_type> result;
 
-    auto w1 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w1 = conveyor::worker([&](iter i1, iter i2){
         bool go_on = begin != end;
         if(go_on) {
             conveyor::get<0>(*i1) = f1(*begin);
@@ -112,27 +112,27 @@ bool prop_test_conv2(container& xs, func1 f1, func2 f2, func3 f3, func4 f4, func
 
     });
 
-    auto w2 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w2 = conveyor::worker([&](iter i1, iter i2){
         get<1>(*i1) = f2(get<0>(*i1));
         return 1;
     });
 
-    auto w3 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w3 = conveyor::worker([&](iter i1, iter i2){
         get<2>(*i1) = f3(get<1>(*i1));
         return 1;
     });
 
-    auto w4 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w4 = conveyor::worker([&](iter i1, iter i2){
         get<3>(*i1) = f4(get<0>(*i1));
         return 1;
     });
 
-    auto w5 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w5 = conveyor::worker([&](iter i1, iter i2){
         get<4>(*i1) = f5(get<3>(*i1));
         return 1;
     });
 
-    auto w6 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w6 = conveyor::worker([&](iter i1, iter i2){
         result.push_back(f6(get<2>(*i1),get<4>(*i1)));
         return 1;
     });
@@ -171,7 +171,7 @@ bool prop_test_conv3(container& xs, func1 f1, func2 f2, func3 f3, func4 f4, func
     conv_belt b;
     std::vector<result_type> result;
 
-    auto w1 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w1 = conveyor::worker([&](iter i1, iter i2){
         bool go_on = begin != end;
         if(go_on) {
             conveyor::get<0>(*i1) = f1(*begin);
@@ -182,27 +182,27 @@ bool prop_test_conv3(container& xs, func1 f1, func2 f2, func3 f3, func4 f4, func
 
     });
 
-    auto w2 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w2 = conveyor::worker([&](iter i1, iter i2){
         get<1>(*i1) = f2(get<0>(*i1));
         return 1;
     });
 
-    auto w3 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w3 = conveyor::worker([&](iter i1, iter i2){
         get<2>(*i1) = f3(get<0>(*i1));
         return 1;
     });
 
-    auto w4 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w4 = conveyor::worker([&](iter i1, iter i2){
         get<3>(*i1) = f4(get<0>(*i1));
         return 1;
     });
 
-    auto w5 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w5 = conveyor::worker([&](iter i1, iter i2){
         get<4>(*i1) = f5(get<1>(*i1),get<2>(*i1));
         return 1;
     });
 
-    auto w6 = conveyor::create_worker([&](iter i1, iter i2){
+    auto w6 = conveyor::worker([&](iter i1, iter i2){
         result.push_back(f6(get<4>(*i1),get<3>(*i1)));
         return 1;
     });

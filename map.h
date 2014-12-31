@@ -122,8 +122,6 @@ private:
 template<typename map>
 map_iterator<map> begin(map& container) { return map_iterator<map>(container); }
 
-map_iterator<empty_map> end(empty_map& container) { return map_iterator<empty_map>(container); }
-
 } // namespace impl
 
 }  // namespace conveyor
