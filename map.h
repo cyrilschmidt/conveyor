@@ -1,5 +1,5 @@
-#ifndef TYPE_MAP_H
-#define TYPE_MAP_H
+#ifndef MAP_H
+#define MAP_H
 
 #include <boost/mpl/map.hpp>
 #include <boost/mpl/not.hpp>
@@ -10,11 +10,11 @@ namespace conveyor {
 namespace impl {
 
 template <typename key, typename value, typename tail>
-struct type_map : tail {
+struct map : tail {
     typedef key key_type;
     typedef tail tail_type;
 
-    type_map(const value& element_value, const tail& tail_value)
+    map(const value& element_value, const tail& tail_value)
         : tail(tail_value), element_value(element_value) {}
 
     value element_value;
@@ -28,8 +28,8 @@ struct type_map : tail {
 
     template<typename inserted_key, typename inserted_value> using insert_result = typename
         boost::mpl::if_<std::is_same<inserted_key, key>,
-                        type_map<key, inserted_value, tail>,
-                        type_map<key,
+                        map<key, inserted_value, tail>,
+                        map<key,
                                  value,
                                  typename tail::template insert_result<inserted_key, inserted_value>
                                 >
@@ -40,11 +40,11 @@ struct empty_map {
     template<typename key> using value_type = void;
 
     template<typename inserted_key, typename inserted_value> using insert_result =
-        type_map<inserted_key, inserted_value, empty_map>;
+        map<inserted_key, inserted_value, empty_map>;
 
     template<typename inserted_key, typename inserted_value>
-    type_map<inserted_key, inserted_value, empty_map> insert(const inserted_value& inserted_element) const {
-        return type_map<inserted_key, inserted_value, empty_map>(inserted_element, *this);
+    map<inserted_key, inserted_value, empty_map> insert(const inserted_value& inserted_element) const {
+        return map<inserted_key, inserted_value, empty_map>(inserted_element, *this);
     }
 };
 
@@ -59,20 +59,20 @@ struct inserter {
 };
 
 template<typename inserted_key, typename inserted_value, typename value, typename tail>
-struct inserter<inserted_key, inserted_value, type_map<inserted_key, value, tail> > {
-    typedef typename type_map<inserted_key, value, tail>::template insert_result<inserted_key,inserted_value> result_type;
+struct inserter<inserted_key, inserted_value, map<inserted_key, value, tail> > {
+    typedef typename map<inserted_key, value, tail>::template insert_result<inserted_key,inserted_value> result_type;
     static result_type
-    insert(const inserted_value& v, const type_map<inserted_key, value, tail>& m) {
-        return type_map<inserted_key, inserted_value, tail>(v, static_cast<tail const&>(m));
+    insert(const inserted_value& v, const map<inserted_key, value, tail>& m) {
+        return map<inserted_key, inserted_value, tail>(v, static_cast<tail const&>(m));
     }
 };
 
 template<typename inserted_key, typename inserted_value>
 struct inserter<inserted_key, inserted_value, empty_map> {
-    typedef type_map<inserted_key, inserted_value, empty_map> result_type;
+    typedef map<inserted_key, inserted_value, empty_map> result_type;
     static result_type
     insert(const inserted_value& v, const empty_map& m) {
-        return type_map<inserted_key, inserted_value, empty_map>(v, m);
+        return map<inserted_key, inserted_value, empty_map>(v, m);
     }
 };
 
@@ -85,7 +85,7 @@ insert(const value& v, const map& m) {
 template<typename key>
 struct at {
 template<typename value, typename tail>
-static const value& get(const type_map<key,value,tail>& m) { return m.element_value; }
+static const value& get(const map<key,value,tail>& m) { return m.element_value; }
 };
 
 template<typename key, typename map>
@@ -108,25 +108,25 @@ struct map_iterator {
 };
 
 template<typename key, typename value, typename tail>
-struct map_iterator<type_map<key, value, tail> >{
-    map_iterator(type_map<key, value, tail>& map) : map(map) {}
+struct map_iterator<map<key, value, tail> >{
+    map_iterator(map<key, value, tail>& container) : container(container) {}
     typedef value value_type;
-    value& operator *() { return map.element_value; }
-    const value& operator *() const { return map.element_value; }
+    value& operator *() { return container.element_value; }
+    const value& operator *() const { return container.element_value; }
 
-    map_iterator<tail> operator ++ () { return map_iterator<tail>(map); }
+    map_iterator<tail> operator ++ () { return map_iterator<tail>(container); }
 private:
-    type_map<key, value, tail>& map;
+    map<key, value, tail>& container;
 };
 
 template<typename map>
-map_iterator<map> begin(map& m) { return map_iterator<map>(m); }
+map_iterator<map> begin(map& container) { return map_iterator<map>(container); }
 
-map_iterator<empty_map> end(empty_map& m) { return map_iterator<empty_map>(m); }
+map_iterator<empty_map> end(empty_map& container) { return map_iterator<empty_map>(container); }
 
 } // namespace impl
 
 }  // namespace conveyor
 
-#endif // TYPE_MAP_H
+#endif // MAP_H
 

@@ -9,7 +9,7 @@
 #include "seq.h"
 #include "par.h"
 #include "worker.h"
-#include "type_map.h"
+#include "map.h"
 
 namespace conveyor {
 
@@ -119,46 +119,43 @@ thread_with_id_func<worker_type, empty_thread_func> create_thread_with_id_func(c
     return thread_with_id_func<worker_type, empty_thread_func>(w, empty_thread_func());
 }
 
-template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer, bool has_key>
+template<typename conveyor_type, typename map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer, bool has_key>
 struct map_inserter_impl;
 
-template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
-struct map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier_count, is_producer, true>
+template<typename conveyor_type, typename map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
+struct map_inserter_impl<conveyor_type, map, handler, thread_id, in_barrier_count, is_producer, true>
  {
     typedef worker<handler, thread_id, in_barrier_count, is_producer> worker_type;
-    typedef typename type_map::template insert_result<thread_id,
+    typedef typename map::template insert_result<thread_id,
                                              thread_with_id_func<worker_type,
-                                                                 typename type_map::template value_type<thread_id>
+                                                                 typename map::template value_type<thread_id>
                                                                 >
                                             > result_type;
 
-    static result_type insert(conveyor_type* conveyor, barrier_values* barriers, const type_map& tm, const worker_type& w) {
+    static result_type insert(conveyor_type* conveyor, barrier_values* barriers, const map& tm, const worker_type& w) {
         auto old_value = impl::at<thread_id>::template get(tm);
         return impl::insert<thread_id>(create_thread_with_id_func(w, old_value), tm);
     }
 
 };
 
-template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
-struct map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier_count, is_producer, false>
+template<typename conveyor_type, typename map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
+struct map_inserter_impl<conveyor_type, map, handler, thread_id, in_barrier_count, is_producer, false>
  {
     typedef worker<handler, thread_id, in_barrier_count, is_producer> worker_type;
-    typedef typename type_map::template insert_result<thread_id,
+    typedef typename map::template insert_result<thread_id,
                                                   thread_with_id_func<worker_type, empty_thread_func
                                                                       >
                                                      > result_type;
-    static result_type insert(conveyor_type* conveyor, barrier_values* barriers, const type_map& tm, const worker_type& w) {
+    static result_type insert(conveyor_type* conveyor, barrier_values* barriers, const map& tm, const worker_type& w) {
         return impl::insert<thread_id>(create_thread_with_id_func(w), tm);
     }
 
 };
 
-//using impl::has_key;
-//using impl::map_iterator;
-//using impl::empty_map;
 
-template<typename conveyor_type, typename type_map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
-struct map_inserter : map_inserter_impl<conveyor_type, type_map, handler, thread_id, in_barrier_count, is_producer, has_key<thread_id, type_map>::type::value>
+template<typename conveyor_type, typename map, typename handler, typename thread_id, size_t in_barrier_count, bool is_producer>
+struct map_inserter : map_inserter_impl<conveyor_type, map, handler, thread_id, in_barrier_count, is_producer, has_key<thread_id, map>::type::value>
 {};
 
 
