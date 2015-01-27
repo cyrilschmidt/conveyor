@@ -1,6 +1,8 @@
 #include <iostream>
 #include <time.h>
+#include <gtest/gtest.h>
 #include <autocheck/check.hpp>
+#include <autocheck/reporter.hpp>
 #include "conveyor.h"
 
 namespace {
@@ -230,7 +232,26 @@ struct value_printer
     }
 };
 
+template <typename T = int, typename Property>
+void check_container(Property prop, bool verbose = false, size_t n = 100) {
+  namespace ac = autocheck;
+  ac::check<std::vector<T>>(prop,
+      n,
+      ac::make_arbitrary<std::vector<T>>(),
+      ac::gtest_reporter(),
+      ac::classifier<std::vector<T>>(),
+      verbose);
+}
 
+TEST(Prop1, Props) {
+    check_container([](std::vector<int>& input) {
+            timespec ts1 = { 0, 200}, ts2 = { 0, 300}, ts3 = {0, 500};
+            auto f1 = [&](int i) { nanosleep(&ts1,0); return i+5;};
+            auto f2 = [&](int i) { nanosleep(&ts2,0); return i-7;};
+            auto f3 = [&](int i, int j) { nanosleep(&ts3,0); return i*j;};
+            return prop_test_conv1<4>(input, f1, f2, f3);
+        });
+}
 
 int main() {
     std::cout << "Hello from autocheck-test.\n";

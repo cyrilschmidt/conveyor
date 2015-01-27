@@ -16,12 +16,25 @@
 				</Compiler>
 			</Target>
 			<Target title="Release">
-				<Option output="bin/Release/autocheck-test" prefix_auto="1" extension_auto="1" />
+				<Option output="bin/Release/autocheck-test-O2" prefix_auto="1" extension_auto="1" />
 				<Option object_output="obj/Release/" />
 				<Option type="1" />
 				<Option compiler="gcc" />
 				<Compiler>
 					<Add option="-O2" />
+				</Compiler>
+				<Linker>
+					<Add option="-s" />
+				</Linker>
+			</Target>
+			<Target title="Release-O3">
+				<Option output="bin/Release/autocheck-test-O3" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/Release-O3" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Option use_console_runner="0" />
+				<Compiler>
+					<Add option="-O3" />
 				</Compiler>
 				<Linker>
 					<Add option="-s" />
@@ -36,17 +49,46 @@
 		</Compiler>
 		<Linker>
 			<Add option="-pthread" />
+			<Add library="gtest" />
+			<Add library="gtest_main" />
 		</Linker>
-		<Unit filename="barriers.h" />
-		<Unit filename="belt.h" />
-		<Unit filename="conveyor.h" />
-		<Unit filename="hlist.h" />
+		<Unit filename="barriers.h">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
+		<Unit filename="belt.h">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
+		<Unit filename="conveyor.h">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
+		<Unit filename="hlist.h">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
 		<Unit filename="main.cpp" />
-		<Unit filename="map.h" />
-		<Unit filename="par.h" />
-		<Unit filename="seq.h" />
-		<Unit filename="thread_func.h" />
-		<Unit filename="worker.h" />
+		<Unit filename="map.h">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
+		<Unit filename="par.h">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
+		<Unit filename="seq.h">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
+		<Unit filename="thread_func.h">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
+		<Unit filename="worker.h">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
 		<Extensions>
 			<code_completion />
 			<debugger />
