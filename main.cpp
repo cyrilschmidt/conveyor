@@ -1,8 +1,6 @@
 #include <iostream>
-#include <time.h>
 #include <gtest/gtest.h>
-#include <autocheck/check.hpp>
-#include <autocheck/reporter.hpp>
+#include <autocheck/autocheck.hpp>
 #include "conveyor.h"
 
 namespace {
@@ -216,62 +214,29 @@ bool prop_test_conv3(container& xs, func1 f1, func2 f2, func3 f3, func4 f4, func
     return result.size() == rs.size() && std::equal(result.begin(), result.end(), rs.begin());
 }
 
-namespace autocheck {
-  template <typename T>
-  std::ostream& operator<< (std::ostream& out, const std::vector<T>& seq) {
-      std::copy(seq.begin(), seq.end(), std::ostream_iterator<T>(out, ", "));
-      return out;
-  }
-}
-
-struct value_printer
-{
-    template< typename U > void operator()(U x)
-    {
-        std::cout << x << '\n';
-    }
-};
-
 template <typename T = int, typename Property>
 void check_container(Property prop, bool verbose = false, size_t n = 100) {
-  namespace ac = autocheck;
-  ac::check<std::vector<T>>(prop,
-      n,
-      ac::make_arbitrary<std::vector<T>>(),
-      ac::gtest_reporter(),
-      ac::classifier<std::vector<T>>(),
-      verbose);
+    namespace ac = autocheck;
+    ac::check<std::vector<T>>(prop,
+        n,
+        ac::make_arbitrary<std::vector<T>>(),
+        ac::gtest_reporter(),
+        ac::classifier<std::vector<T>>(),
+        verbose);
 }
 
-TEST(Prop1, Props) {
+TEST(Conveyor, SimpleSequence1) {
     check_container([](std::vector<int>& input) {
             timespec ts1 = { 0, 200}, ts2 = { 0, 300}, ts3 = {0, 500};
             auto f1 = [&](int i) { nanosleep(&ts1,0); return i+5;};
             auto f2 = [&](int i) { nanosleep(&ts2,0); return i-7;};
             auto f3 = [&](int i, int j) { nanosleep(&ts3,0); return i*j;};
             return prop_test_conv1<4>(input, f1, f2, f3);
-        });
+        }, false, 300);
 }
 
-int main() {
-    std::cout << "Hello from autocheck-test.\n";
-
-    auto start = std::chrono::system_clock::now();
-
-
-    autocheck::check<std::vector<int>>([](std::vector<int>& input) {
-            timespec ts1 = { 0, 200}, ts2 = { 0, 300}, ts3 = {0, 500};
-            auto f1 = [&](int i) { nanosleep(&ts1,0); return i+5;};
-            auto f2 = [&](int i) { nanosleep(&ts2,0); return i-7;};
-            auto f3 = [&](int i, int j) { nanosleep(&ts3,0); return i*j;};
-            return prop_test_conv1<4>(input, f1, f2, f3);
-        }, 300);
-    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::system_clock::now() - start);
-    std::cout << "Elapsed time: " << duration.count() << "ms.\n";
-
-    start = std::chrono::system_clock::now();
-    autocheck::check<std::vector<int>>([](std::vector<int>& input) {
+TEST(Conveyor, SimpleSequence2) {
+    check_container([](std::vector<int>& input) {
             auto f1 = [&](int i) {
                 timespec ts1 = { 0, i%31*10 };
                 nanosleep(&ts1,0); return i%31;};
@@ -282,14 +247,11 @@ int main() {
                 timespec ts1 = { 0, (i+j)*10 };
                 nanosleep(&ts1,0); return i+j;};
             return prop_test_conv1<16>(input, f1, f2, f3);
-        }, 300);
+        }, false, 300);
+}
 
-    duration = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::system_clock::now() - start);
-    std::cout << "Elapsed time: " << duration.count() << "ms.\n";
-
-    start = std::chrono::system_clock::now();
-    autocheck::check<std::vector<int>>([](std::vector<int>& input) {
+TEST(Conveyor, Seq2ParSeq) {
+    check_container([](std::vector<int>& input) {
             timespec ts1 = { 0, 300}, ts2 = { 0, 500}, ts3 = {0, 200};
             auto f1 = [&](int i) { nanosleep(&ts1,0); return i+5;};
             auto f2 = [&](int i) { nanosleep(&ts2,0); return i+7;};
@@ -304,15 +266,12 @@ int main() {
                 timespec ts6 = { 0, (i+j)*10 };
                 nanosleep(&ts6,0); return i+j;};
             return prop_test_conv2<32>(input, f1, f2, f3, f4, f5, f6);
-    }, 300);
+        }, false, 200);
+}
 
-    duration = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::system_clock::now() - start);
-    std::cout << "Elapsed time: " << duration.count() << "ms.\n";
-
-    start = std::chrono::system_clock::now();
-    autocheck::check<std::vector<int>>([](std::vector<int>& input) {
-            timespec ts1 = { 0, 300}, ts2 = { 0, 500}, ts3 = {0, 200};
+TEST(Conveyor, Seq3ParSeq) {
+    check_container([](std::vector<int>& input) {
+            timespec ts1 = { 0, 150}, ts2 = { 0, 250}, ts3 = {0, 80};
             auto f1 = [&](int i) { nanosleep(&ts1,0); return i+5;};
             auto f2 = [&](int i) { nanosleep(&ts2,0); return i+7;};
             auto f3 = [&](int i) { nanosleep(&ts3,0); return i-13;};
@@ -326,10 +285,11 @@ int main() {
                 timespec ts6 = { 0, (i+j)*10 };
                 nanosleep(&ts6,0); return i-j;};
             return prop_test_conv3<8>(input, f1, f2, f3, f4, f5, f6);
-    }, 300);
+        }, false, 100);
+}
 
-    duration = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::system_clock::now() - start);
-    std::cout << "Elapsed time: " << duration.count() << "ms.\n";
-
+int main(int argc, char **argv) {
+    std::cout << "Hello from autocheck-test.\n";
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
 }
