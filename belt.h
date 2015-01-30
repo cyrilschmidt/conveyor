@@ -14,6 +14,11 @@ typedef int index_type;
 
 namespace impl {
 
+template<size_t n>
+struct is_power_of_two {
+    static const bool value = n && !(n & (n - 1));
+};
+
 template <size_t index, typename iterator, typename end_iterator>
 struct tuple_maker_impl : tuple_maker_impl<index+1, typename boost::mpl::next<iterator>::type, end_iterator> {
     typedef typename iterator::type value_type;
@@ -64,6 +69,7 @@ template <size_t length, typename sequence>
 class belt {
 public:
     static_assert(boost::mpl::is_sequence<sequence>::value, "belt requires a sequence of types as template parameter");
+    static_assert(impl::is_power_of_two<length>::value, "length must be a power of two");
     static const size_t size = length;
     typedef belt<length, sequence> type;
     typedef belt_iterator<type> iterator;
