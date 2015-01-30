@@ -12,13 +12,6 @@ using conveyor::get;
 
 template <size_t conv_len, typename container, typename func1, typename func2, typename func3>
 bool prop_test_conv1(container& xs, func1 f1, func2 f2, func3 f3) {
-    container zs(xs);
-    std::transform(xs.begin(), xs.end(), zs.begin(), f1);
-    container ts(xs);
-    std::transform(xs.begin(), xs.end(), ts.begin(), f2);
-    container rs(xs);
-    std::transform(zs.begin(), zs.end(), ts.begin(), rs.begin(), f3);
-
     typedef typename container::iterator iterator;
     typedef typename iterator::value_type value_type;
     iterator begin = xs.begin(), end = xs.end();
@@ -26,34 +19,43 @@ bool prop_test_conv1(container& xs, func1 f1, func2 f2, func3 f3) {
     typedef decltype(f2(*begin)) value_type2;
     typedef decltype(f3(f1(*begin),f2(*begin))) result_type;
 
-    typedef conveyor::belt<conv_len, boost::mpl::vector<value_type, bool, value_type1, value_type2> > conv_belt;
+    std::vector<value_type1> v1;
+    std::vector<value_type2> v2;
+    std::vector<result_type> rs;
+    std::transform(xs.begin(), xs.end(), std::back_inserter(v1), f1);
+    std::transform(xs.begin(), xs.end(), std::back_inserter(v2), f2);
+    std::transform(v1.begin(), v1.end(), v2.begin(), std::back_inserter(rs), f3);
+
+    typedef conveyor::belt<conv_len, boost::mpl::vector<value_type, value_type1, value_type2> > conv_belt;
     typedef conveyor::belt_iterator<conv_belt> iter;
     conv_belt b;
     std::vector<result_type> result;
 
     auto w1 = conveyor::worker<2>([&](iter i1, iter i2){
-        bool go_on = begin != end;
-        if(go_on) {
-            conveyor::get<0>(*i1) = *begin;
-            ++begin;
-            return std::make_tuple(1, go_on);
-        } else
-            return std::make_tuple(0, go_on);
+        if(begin == end) {
+            return std::make_tuple(0, false);
+        }
 
+        tli = 2;
+        conveyor::get<0>(*i1) = *begin;
+        ++begin;
+        return std::make_tuple(1, true);
     });
 
     auto w2 = conveyor::worker<2>([&](iter i1, iter i2){
-        get<2>(*i1) = f1(get<0>(*i1));
+        if(tli != 2)
+            std::cout << "error: tli=" << tli << ", expected 2\n";
+        get<1>(*i1) = f1(get<0>(*i1));
         return 1;
     });
 
     auto w3 = conveyor::worker([&](iter i1, iter i2){
-        get<3>(*i1) = f2(get<0>(*i1));
+        get<2>(*i1) = f2(get<0>(*i1));
         return 1;
     });
 
     auto w4 = conveyor::worker([&](iter i1, iter i2){
-        result.push_back(f3(get<2>(*i1),get<3>(*i1)));
+        result.push_back(f3(get<1>(*i1),get<2>(*i1)));
         return 1;
     });
 
