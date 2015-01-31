@@ -43,7 +43,7 @@ bool single_sequence(container& v0, func1 f1, func2 f2) {
 
     b.run(w1 >> w2);
 
-    return result.size() == v2.size() && std::equal(result.begin(), result.end(), v2.begin(), [](double a, double b){ return std::abs(a-b)<0.0001; });
+    return result.size() == v2.size() && std::equal(result.begin(), result.end(), v2.begin());
 }
 
 template <size_t conv_len, typename container, typename func1, typename func2, typename func3>
@@ -139,14 +139,20 @@ bool prop_test_conv2(container& xs, func1 f1, func2 f2, func3 f3, func4 f4, func
     conv_belt b;
     std::vector<result_type> result;
 
+    // each time producer puts a random number of entries into the belt
+    std::mt19937 gen(1089);
+    std::uniform_int_distribution<> dis(0, xs.size());
+
     auto w1 = conveyor::worker([&](iter i1, iter i2){
-        bool go_on = begin != end;
-        if(go_on) {
+        if(begin == end)
+            return std::make_tuple(0ul, false);
+
+        uint64_t count = dis(gen);
+        uint64_t i = 0;
+        for(;i < count && i1 != i2 && begin != end; ++i, ++begin, ++i1) {
             conveyor::get<0>(*i1) = f1(*begin);
-            ++begin;
-            return std::make_tuple(1, go_on);
-        } else
-            return std::make_tuple(0, go_on);
+        }
+        return std::make_tuple(i, true);
 
     });
 
@@ -303,13 +309,13 @@ TEST(Conveyor, Seq2ParSeq) {
             auto f2 = [&](int i) { nanosleep(&ts2,0); return i+7;};
             auto f3 = [&](int i) { nanosleep(&ts3,0); return i-13;};
             auto f4 = [&](int i) {
-                timespec ts4 = { 0, i%31*10 };
+                timespec ts4 = { 0, abs(i)%31*10 };
                 nanosleep(&ts4,0); return i%31;};
             auto f5 = [&](int i) {
-                timespec ts5 = { 0, i%13*10 };
+                timespec ts5 = { 0, abs(i)%13*10 };
                 nanosleep(&ts5,0); return i%13;};
             auto f6 = [&](int i, int j) {
-                timespec ts6 = { 0, (i+j)*10 };
+                timespec ts6 = { 0, abs(i+j)*10 };
                 nanosleep(&ts6,0); return i+j;};
             return prop_test_conv2<32>(input, f1, f2, f3, f4, f5, f6);
         }, false, 200);
@@ -322,13 +328,13 @@ TEST(Conveyor, Seq3ParSeq) {
             auto f2 = [&](int i) { nanosleep(&ts2,0); return i+7;};
             auto f3 = [&](int i) { nanosleep(&ts3,0); return i-13;};
             auto f4 = [&](int i) {
-                timespec ts4 = { 0, i%31*10 };
+                timespec ts4 = { 0, abs(i)%31*10 };
                 nanosleep(&ts4,0); return i%31;};
             auto f5 = [&](int i, int j) {
-                timespec ts5 = { 0, i%13*10 };
+                timespec ts5 = { 0, abs(i)%13*10 };
                 nanosleep(&ts5,0); return i+3*j;};
             auto f6 = [&](int i, int j) {
-                timespec ts6 = { 0, (i+j)*10 };
+                timespec ts6 = { 0, abs(i+j)*10 };
                 nanosleep(&ts6,0); return i-j;};
             return prop_test_conv3<8>(input, f1, f2, f3, f4, f5, f6);
         }, false, 100);

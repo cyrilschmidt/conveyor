@@ -88,6 +88,10 @@ template <typename belt_type>
 int operator - (const belt_iter_impl<belt_type>& lhs,
                 const belt_iter_impl<belt_type>& rhs);
 
+template <typename belt_type>
+bool operator == (const belt_iter_impl<belt_type>& lhs,
+                const belt_iter_impl<belt_type>& rhs);
+
 template <size_t length, typename sequence>
 class belt_iter_impl<belt<length, sequence> > {
 public:
@@ -110,6 +114,8 @@ public:
     index_type index;
     friend int operator - <>(const belt_iter_impl<belt<length, sequence> >& lhs,
                            const belt_iter_impl<belt<length, sequence> >& rhs);
+    friend bool operator == <>(const belt_iter_impl<belt<length, sequence> >& lhs,
+                           const belt_iter_impl<belt<length, sequence> >& rhs);
 
 };
 
@@ -117,6 +123,12 @@ template <typename belt_type>
 int operator - (const belt_iter_impl<belt_type>& lhs,
                 const belt_iter_impl<belt_type>& rhs) {
     return lhs.index - rhs.index;
+}
+
+template <typename belt_type>
+bool operator == (const belt_iter_impl<belt_type>& lhs,
+                const belt_iter_impl<belt_type>& rhs) {
+    return lhs.index == rhs.index && lhs.target == rhs.target;
 }
 
 } // namespace impl
@@ -127,6 +139,10 @@ typename boost::mpl::at<sequence, boost::mpl::int_<value_index> >::type &
 
 template <typename belt_type>
 int operator - (const belt_iterator<belt_type>& lhs,
+                const belt_iterator<belt_type>& rhs);
+
+template <typename belt_type>
+bool operator == (const belt_iterator<belt_type>& lhs,
                 const belt_iterator<belt_type>& rhs);
 
 template <size_t length, typename sequence>
@@ -143,12 +159,26 @@ private:
     impl::belt_iter_impl<belt<length, sequence> > impl;
     friend int operator - <>(const belt_iterator<belt<length, sequence> >& lhs,
                            const belt_iterator<belt<length, sequence> >& rhs);
+    friend bool operator == <>(const belt_iterator<belt<length, sequence> >& lhs,
+                           const belt_iterator<belt<length, sequence> >& rhs);
 };
 
 template <typename belt_type>
 int operator - (const belt_iterator<belt_type>& lhs,
                 const belt_iterator<belt_type>& rhs) {
     return lhs.impl - rhs.impl;
+}
+
+template <typename belt_type>
+bool operator == (const belt_iterator<belt_type>& lhs,
+                const belt_iterator<belt_type>& rhs) {
+    return lhs.impl == rhs.impl;
+}
+
+template <typename belt_type>
+bool operator != (const belt_iterator<belt_type>& lhs,
+                const belt_iterator<belt_type>& rhs) {
+    return !(lhs == rhs);
 }
 
 } // namespace
