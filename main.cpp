@@ -9,6 +9,42 @@ namespace {
 
 using conveyor::get;
 
+template <size_t conv_len, typename container, typename func1, typename func2>
+bool single_sequence(container& v0, func1 f1, func2 f2) {
+    typedef typename container::iterator iterator;
+    iterator begin = v0.begin(), end = v0.end();
+    typedef decltype(f1(*begin)) value_type1;
+    typedef decltype(f2(f1(*begin))) value_type2;
+
+    std::vector<value_type1> v1;
+    std::vector<value_type2> v2;
+    std::transform(v0.begin(), v0.end(), std::back_inserter(v1), f1);
+    std::transform(v1.begin(), v1.end(), std::back_inserter(v2), f2);
+
+    typedef conveyor::belt<conv_len, boost::mpl::vector<value_type1> > conv_belt;
+    typedef conveyor::belt_iterator<conv_belt> iter;
+    conv_belt b;
+    std::vector<value_type2> result;
+
+    auto w1 = conveyor::worker([&](iter i1, iter i2){
+        if(begin == end) {
+            return std::make_tuple(0, false);
+        }
+
+        conveyor::get<0>(*i1) = f1(*begin);
+        ++begin;
+        return std::make_tuple(1, true);
+    });
+
+    auto w2 = conveyor::worker([&](iter i1, iter i2){
+        result.push_back(f2(get<0>(*i1)));
+        return 1;
+    });
+
+    b.run(w1 >> w2);
+
+    return result.size() == v2.size() && std::equal(result.begin(), result.end(), v2.begin(), [](double a, double b){ return std::abs(a-b)<0.0001; });
+}
 
 template <size_t conv_len, typename container, typename func1, typename func2, typename func3>
 bool prop_test_conv1(container& xs, func1 f1, func2 f2, func3 f3) {
@@ -225,6 +261,14 @@ void check_container(Property prop, bool verbose = false, size_t n = 100) {
         ac::gtest_reporter(),
         ac::classifier<std::vector<T>>(),
         verbose);
+}
+
+TEST(Conveyor, SingleSequence1) {
+    check_container([](std::vector<int>& input) {
+            auto f1 = [&](int i) { return i+5;};
+            auto f2 = [&](int i) { return i*7.2;};
+            return single_sequence<64>(input, f1, f2);
+        }, false, 300);
 }
 
 TEST(Conveyor, SimpleSequence1) {
