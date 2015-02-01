@@ -78,6 +78,16 @@ worker_inst<handler, thread_id<id> > worker(handler h) {
     return worker_inst<handler, thread_id<id> >(h);
 }
 
+template<typename iter, size_t arg1, size_t result, typename func>
+std::function<size_t(iter,iter)> apply(func f) {
+    return [&](iter i1, iter i2) {
+        typename iter::difference_type count = 0;
+        for(; i1 != i2; ++i1, ++count)
+            get<result>(*i1) = f(get<arg1>(*i1));
+        return count;
+    };
+}
+
 
 } // namespace conveyor
 

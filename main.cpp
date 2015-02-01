@@ -8,6 +8,8 @@ namespace {
 }
 
 using conveyor::get;
+using conveyor::worker;
+using conveyor::apply;
 
 template <size_t conv_len, typename container, typename func1, typename func2>
 bool single_sequence(container& v0, func1 f1, func2 f2) {
@@ -45,6 +47,9 @@ bool single_sequence(container& v0, func1 f1, func2 f2) {
 
     return result.size() == v2.size() && std::equal(result.begin(), result.end(), v2.begin());
 }
+
+// test for the sequence
+// f1 >> (f2 + f3)
 
 template <size_t conv_len, typename container, typename func1, typename func2, typename func3>
 bool prop_test_conv1(container& xs, func1 f1, func2 f2, func3 f3) {
@@ -113,6 +118,9 @@ bool prop_test_conv1(container& xs, func1 f1, func2 f2, func3 f3) {
     return result.size() == rs.size() && std::equal(result.begin(), result.end(), rs.begin());
 }
 
+// test for the sequence
+// f1 >> ((f2 >> f3) + (f4 >> f5)) >> f6
+
 template <size_t conv_len, typename container, typename func1, typename func2, typename func3, typename func4, typename func5, typename func6>
 bool prop_test_conv2(container& xs, func1 f1, func2 f2, func3 f3, func4 f4, func5 f5, func6 f6) {
     container s1(xs);
@@ -144,46 +152,32 @@ bool prop_test_conv2(container& xs, func1 f1, func2 f2, func3 f3, func4 f4, func
     std::uniform_int_distribution<> dis(0, xs.size());
 
     auto w1 = conveyor::worker([&](iter i1, iter i2){
+        typename iter::difference_type count = 0;
         if(begin == end)
-            return std::make_tuple(0ul, false);
+            return std::make_tuple(count, false);
 
-        uint64_t count = dis(gen);
-        uint64_t i = 0;
-        for(;i < count && i1 != i2 && begin != end; ++i, ++begin, ++i1) {
+        typename iter::difference_type limit = dis(gen);
+        for(;count < limit && i1 != i2 && begin != end; ++count, ++begin, ++i1) {
             conveyor::get<0>(*i1) = f1(*begin);
         }
-        return std::make_tuple(i, true);
+        return std::make_tuple(count, true);
 
     });
 
-    auto w2 = conveyor::worker([&](iter i1, iter i2){
-        get<1>(*i1) = f2(get<0>(*i1));
-        return 1;
-    });
+    auto w2 = worker(apply<iter, 0, 1>(f2));
 
-    auto w3 = conveyor::worker([&](iter i1, iter i2){
-        get<2>(*i1) = f3(get<1>(*i1));
-        return 1;
-    });
+    auto w3 = worker(apply<iter, 1, 2>(f3));
 
-    auto w4 = conveyor::worker([&](iter i1, iter i2){
-        get<3>(*i1) = f4(get<0>(*i1));
-        return 1;
-    });
+    auto w4 = worker(apply<iter, 0, 3>(f4));
 
-    auto w5 = conveyor::worker([&](iter i1, iter i2){
-        get<4>(*i1) = f5(get<3>(*i1));
-        return 1;
-    });
+    auto w5 = worker(apply<iter, 3, 4>(f5));
 
     auto w6 = conveyor::worker([&](iter i1, iter i2){
         result.push_back(f6(get<2>(*i1),get<4>(*i1)));
         return 1;
     });
 
-    auto w = w1 >> ((w2 >> w3) + (w4 >> w5)) >> w6;
-
-    b.run(w);
+    b.run(w1 >> ((w2 >> w3) + (w4 >> w5)) >> w6);
 
     return result.size() == rs.size() && std::equal(result.begin(), result.end(), rs.begin());
 }
