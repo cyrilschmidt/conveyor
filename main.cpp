@@ -184,17 +184,6 @@ bool prop_test_conv2(container& xs, func1 f1, func2 f2, func3 f3, func4 f4, func
 
 template <size_t conv_len, typename container, typename func1, typename func2, typename func3, typename func4, typename func5, typename func6>
 bool prop_test_conv3(container& xs, func1 f1, func2 f2, func3 f3, func4 f4, func5 f5, func6 f6) {
-    container s1(xs);
-    std::transform(xs.begin(), xs.end(), s1.begin(), f1);
-    container s2(s1);
-    container s3(s2);
-    std::transform(s1.begin(), s1.end(), s1.begin(), f2);
-    std::transform(s2.begin(), s2.end(), s2.begin(), f3);
-    std::transform(s3.begin(), s3.end(), s3.begin(), f4);
-    std::transform(s1.begin(), s1.end(), s2.begin(), s1.begin(), f5);
-    container rs(xs);
-    std::transform(s1.begin(), s1.end(), s3.begin(), rs.begin(), f6);
-
     typedef typename container::iterator iterator;
     iterator begin = xs.begin(), end = xs.end();
     typedef decltype(f1(*begin)) value_type1;
@@ -202,12 +191,26 @@ bool prop_test_conv3(container& xs, func1 f1, func2 f2, func3 f3, func4 f4, func
     typedef decltype(f3(f1(*begin))) value_type3;
     typedef decltype(f4(f1(*begin))) value_type4;
     typedef decltype(f5(f2(f1(*begin)),f3(f1(*begin)))) value_type5;
-    typedef decltype(f6(f5(f2(f1(*begin)),f3(f1(*begin))),f4(f1(*begin)))) result_type;
+    typedef decltype(f6(f5(f2(f1(*begin)),f3(f1(*begin))),f4(f1(*begin)))) value_type6;
+
+    std::vector<value_type1> v1;
+    std::vector<value_type2> v2;
+    std::vector<value_type3> v3;
+    std::vector<value_type4> v4;
+    std::vector<value_type5> v5;
+    std::vector<value_type6> v6;
+
+    std::transform(xs.begin(), xs.end(), std::back_inserter(v1), f1);
+    std::transform(v1.begin(), v1.end(), std::back_inserter(v2), f2);
+    std::transform(v1.begin(), v1.end(), std::back_inserter(v3), f3);
+    std::transform(v1.begin(), v1.end(), std::back_inserter(v4), f4);
+    std::transform(v2.begin(), v2.end(), v3.begin(), std::back_inserter(v5), f5);
+    std::transform(v5.begin(), v5.end(), v4.begin(), std::back_inserter(v6), f6);
 
     typedef conveyor::belt<conv_len, boost::mpl::vector<value_type1, value_type2, value_type3, value_type4, value_type5> > conv_belt;
     typedef conveyor::belt_iterator<conv_belt> iter;
     conv_belt b;
-    std::vector<result_type> result;
+    std::vector<value_type6> result;
 
     auto w1 = conveyor::worker([&](iter i1, iter i2){
         bool go_on = begin != end;
@@ -249,7 +252,7 @@ bool prop_test_conv3(container& xs, func1 f1, func2 f2, func3 f3, func4 f4, func
 
     b.run(w);
 
-    return result.size() == rs.size() && std::equal(result.begin(), result.end(), rs.begin());
+    return result.size() == v6.size() && std::equal(result.begin(), result.end(), v6.begin());
 }
 
 template <typename T = int, typename Property>
