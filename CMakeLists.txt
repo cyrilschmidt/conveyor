@@ -20,6 +20,8 @@ SET( CMAKE_EXE_LINKER_FLAGS  "${CMAKE_EXE_LINKER_FLAGS} ${GCC_LINK_FLAGS}" )
 add_executable(conveyor_test main.cpp)
 TARGET_LINK_LIBRARIES(conveyor_test gtest)
 
+add_executable(example example.cpp)
+
 install (FILES barriers.h belt.h conveyor.h par.h seq.h thread_func.h worker.h DESTINATION include)
 
 add_test (test conveyor_test)
