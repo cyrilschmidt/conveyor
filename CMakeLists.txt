@@ -17,7 +17,7 @@ include_directories ("${PROJECT_SOURCE_DIR}/../autocheck-master/include")
 SET( CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} ${GCC_COMPILE_FLAGS}" )
 SET( CMAKE_EXE_LINKER_FLAGS  "${CMAKE_EXE_LINKER_FLAGS} ${GCC_LINK_FLAGS}" )
 
-add_executable(conveyor_test main.cpp)
+add_executable(conveyor_test test.cpp)
 TARGET_LINK_LIBRARIES(conveyor_test gtest)
 
 add_executable(example example.cpp)

@@ -338,7 +338,6 @@ TEST(Conveyor, Seq3ParSeq) {
 }
 
 int main(int argc, char **argv) {
-    std::cout << "Hello from autocheck-test.\n";
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }
