@@ -37,7 +37,6 @@ int main(int argc, char* argv[]) {
     });
 
     conv_belt b;
-
     b.run(w1 >> w2 >> w3);
 
     return 0;
