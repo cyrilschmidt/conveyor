@@ -20,7 +20,13 @@ SET( CMAKE_EXE_LINKER_FLAGS  "${CMAKE_EXE_LINKER_FLAGS} ${GCC_LINK_FLAGS}" )
 add_executable(conveyor_test test.cpp)
 TARGET_LINK_LIBRARIES(conveyor_test gtest)
 
-add_executable(example example.cpp)
+if(CMAKE_COMPILER_IS_GNUCXX)
+if(${CMAKE_CXX_COMPILER_VERSION} LESS 4.9)
+message("g++ compiler version is less than 4.9; example sgrep cannot be built due to lack of regex support in g++")
+else(${CMAKE_CXX_COMPILER_VERSION} LESS 4.9)
+add_executable(sgrep sgrep.cpp)
+endif(${CMAKE_CXX_COMPILER_VERSION} LESS 4.9)
+endif(CMAKE_COMPILER_IS_GNUCXX)
 
 install (FILES barriers.h belt.h conveyor.h par.h seq.h thread_func.h worker.h DESTINATION include)
 

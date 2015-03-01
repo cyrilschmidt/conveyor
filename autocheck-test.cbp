@@ -52,6 +52,8 @@
 			<Add library="gtest" />
 			<Add library="gtest_main" />
 		</Linker>
+		<Unit filename="LICENSE.txt" />
+		<Unit filename="README.txt" />
 		<Unit filename="barriers.h">
 			<Option target="Debug" />
 			<Option target="Release" />
@@ -64,11 +66,6 @@
 			<Option target="Debug" />
 			<Option target="Release" />
 		</Unit>
-		<Unit filename="hlist.h">
-			<Option target="Debug" />
-			<Option target="Release" />
-		</Unit>
-		<Unit filename="main.cpp" />
 		<Unit filename="map.h">
 			<Option target="Debug" />
 			<Option target="Release" />
@@ -81,6 +78,7 @@
 			<Option target="Debug" />
 			<Option target="Release" />
 		</Unit>
+		<Unit filename="test.cpp" />
 		<Unit filename="thread_func.h">
 			<Option target="Debug" />
 			<Option target="Release" />
