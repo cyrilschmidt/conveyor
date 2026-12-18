@@ -16,7 +16,7 @@ public:
     seq<typename left::template mapped_type<count, is_producer>, right>;
     template <size_t count, bool is_producer = false>
     mapped_type<count, is_producer> map(const barriers<count>& in_barriers) const {
-        return mapped_type<count, is_producer>(first.map<count, is_producer>(in_barriers), second);
+        return mapped_type<count, is_producer>(first.template map<count, is_producer>(in_barriers), second);
     }
 
     static const size_t out_barrier_count = right::out_barrier_count;
