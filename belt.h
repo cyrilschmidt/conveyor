@@ -1,6 +1,8 @@
 #ifndef BELT_H
 #define BELT_H
 
+#include <cstddef>
+#include <iterator>
 #include <tuple>
 #include <boost/mpl/at.hpp>
 #include <boost/mpl/size.hpp>
@@ -146,8 +148,14 @@ bool operator == (const belt_iterator<belt_type>& lhs,
                 const belt_iterator<belt_type>& rhs);
 
 template <size_t length, typename sequence>
-class belt_iterator<belt<length, sequence> > : public std::iterator<std::random_access_iterator_tag, impl::belt_iter_impl<belt<length, sequence> > > {
+class belt_iterator<belt<length, sequence> > {
 public:
+    typedef std::random_access_iterator_tag iterator_category;
+    typedef impl::belt_iter_impl<belt<length, sequence> > value_type;
+    typedef std::ptrdiff_t difference_type;
+    typedef value_type* pointer;
+    typedef value_type& reference;
+
     belt_iterator(belt<length, sequence>& target, index_type index) : impl(&target, index) {}
     impl::belt_iter_impl<belt<length, sequence> >& operator * () { return impl; }
     impl::belt_iter_impl<belt<length, sequence> > const& operator * () const { return impl; }
